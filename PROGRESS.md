@@ -23,3 +23,11 @@
 2. Inspect the committed tree and CI results.
 3. Re-audit provenance, licensing, and private-data exclusion.
 4. Keep real-data qualification as a separate gate.
+
+
+## CI correction — 2026-12-19
+
+- First full Actions run: [50555853260](https://github.com/HelaFaye/Lunar-Terrain-Core/actions/runs/50555853260).
+- All 28 test methods were discovered. The one failing assertion expected positive latitude for a synthetic ray lying in the equatorial plane; the implementation correctly returned latitude 0 and positive east longitude. Corrected the test to assert the positive longitude.
+- The optional SpiceyPy installation and real-library georec/recgeo round-trip passed. The SPICE adapter tests still use a fake SPICE module and placeholder kernels; no real kernel geometry is qualified.
+- A fresh workflow run is required after this test correction.

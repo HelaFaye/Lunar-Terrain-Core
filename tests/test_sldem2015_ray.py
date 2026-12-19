@@ -37,7 +37,7 @@ class Sldem2015RayIntersectionTests(unittest.TestCase):
         )
         self.assertIsNotNone(hit)
         self.assertAlmostEqual(hit.radius_km, 1737.9, places=3)
-        self.assertGreater(hit.latitude_deg, 0.0)
+        self.assertGreater(hit.longitude_deg_east, 0.0)
 
     def test_ray_miss_returns_none(self):
         hit = intersect_sldem2015_ray(
