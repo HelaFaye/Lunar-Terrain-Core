@@ -2,15 +2,24 @@
 
 ## Objective
 
-Publish a small, reusable, scientifically defensible lunar observer/camera/terrain geometry core, independent of downstream products and private research.
+Maintain a small, reusable lunar observer/camera/terrain geometry core, independent of downstream products and private research.
 
-## Workstreams
+## Completed foundation
 
-1. Foundation: Apache-2.0 licensing, standalone scope, provenance and contributor guidance.
-2. Core: camera projection, SPICE observer geometry, SLDEM2015 grid/radius adapter, sparse ray intersection.
-3. Validation: synthetic known-answer tests, optional SpiceyPy runtime contract, least-privilege SHA-pinned CI.
-4. Qualification: inspect real PDS raster/decoder behavior; implement no-data/quality masks and interpolation; run a verified SPICE kernel set; validate frame transformations and camera pose independently; develop uncertainty propagation and full-frame acceleration only when justified.
+- Public standalone repository seeded.
+- Apache-2.0 license, provenance record, contributor guidance, and repository instructions added.
+- Camera projection, SPICE observer geometry, SLDEM2015 grid/radius mapping, and sparse ray reference implementation added.
+- Synthetic tests and least-privilege, SHA-pinned CI added; all five jobs in the corrected CI run passed.
+
+## Qualification backlog
+
+1. Independently review provenance, licensing, and privacy before a release/tag.
+2. Inspect the actual PDS raster and verify decoder scaling behavior.
+3. Implement and test PDS no-data/quality masks and raster interpolation.
+4. Execute a verified SPICE kernel set and record file hashes and frame/time coverage.
+5. Validate frame transformations and camera pose against independent reference cases.
+6. Develop uncertainty propagation and full-frame acceleration only when justified.
 
 ## Publication boundary
 
-Only reusable code, synthetic tests, generic scientific documentation, and primary-source references belong here. No photographs, image-derived data, observation ledgers, commercial plans, or private history.
+Only reusable code, synthetic tests, generic scientific documentation, and primary-source references belong here. No photographs, image-derived data, observation ledgers, commercial plans, or private project history.

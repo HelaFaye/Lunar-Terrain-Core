@@ -1,34 +1,34 @@
 # Progress
 
-## 2026-12-19 — Initial public seed
+## 2026-12-19 — Public seed
 
-- Confirmed repository was public and empty before seeding.
-- Added standard Apache License 2.0.
-- Reviewed candidate increments for camera geometry, SPICE observer geometry, SLDEM2015 grid mapping, and sparse ray intersection.
-- Excluded pan/manufacturing geometry, product-specific layer semantics, observation records, handoffs, and private research notes.
-- Exported standalone modules and synthetic tests under a new package name.
-- Added generic documentation, scope/provenance boundaries, plan, and contributor guidance.
-- CI actions are pinned to verified full commit SHAs.
+- Confirmed the repository is public and was empty before seeding.
+- Added the canonical Apache License 2.0 text.
+- Added standalone camera, SPICE observer, SLDEM2015 grid, and sparse ray-intersection modules.
+- Added 28 synthetic/contract test methods across camera, fake-SPICE, grid, and sparse-ray behavior.
+- Excluded pan/manufacturing geometry, product-specific layer semantics, observation records, source photographs, handoffs, and private research notes.
+- Added generic scientific documentation, provenance, contributor guidance, plan, and repository instructions.
+- CI uses least-privilege read-only permissions, full-SHA-pinned actions, bounded jobs, and a Python 3.10–3.13 matrix.
 
-## Validation status
+## CI evidence
 
-- Test inventory: camera 5; fake-SPICE 6; optional SpiceyPy runtime 1; SLDEM grid 9; sparse ray 7 (28 total).
-- Workflow run [50555919821](https://github.com/HelaFaye/Lunar-Terrain-Core/actions/runs/50555919821) passed all five jobs: core suite on Python 3.10, 3.11, 3.12, and 3.13, plus the SpiceyPy-enabled Python 3.12 suite.
-- The SpiceyPy-enabled run exercised the real library's georec/recgeo round-trip. Other SPICE adapter tests use a fake module and placeholder kernel files.
-- No real SPICE kernel set, SLDEM raster, raster decoder, image, or camera pose has been processed.
-- The published seed has been checked for scope and obvious private/product-specific material; a release/tag remains blocked on a separate provenance and privacy review.
+- Initial run [50555853260](https://github.com/HelaFaye/Lunar-Terrain-Core/actions/runs/50555853260) found one incorrect fixture assertion: an equatorial ray was expected to have positive latitude. The geometry returned zero latitude and positive east longitude, as expected; the assertion was corrected.
+- Corrected run [50555919821](https://github.com/HelaFaye/Lunar-Terrain-Core/actions/runs/50555919821) passed all five jobs: Python 3.10, 3.11, 3.12, 3.13, and the SpiceyPy-enabled Python 3.12 job.
+- The SpiceyPy job installed pinned SpiceyPy 8.4.0 and passed the real-library `georec`/`recgeo` round-trip.
+- Fake-SPICE tests use synthetic placeholder kernels. No real SPICE kernel geometry is qualified.
 
-## Next
+## Evidence boundaries
 
-1. Run the new repository's complete synthetic suite and inspect failures.
-2. Inspect the committed tree and CI results.
-3. Re-audit provenance, licensing, and private-data exclusion.
-4. Keep real-data qualification as a separate gate.
+- No real SPICE kernel set has been downloaded, hashed, or executed.
+- No SLDEM2015 raster has been downloaded or decoded.
+- No JP2 decoder, PDS no-data/quality mask, or raster interpolation implementation is included.
+- No source photograph, EXIF, image registration, camera pose fit, or real-data ray intersection has been performed.
+- Passing CI validates the code against synthetic fixtures and one SpiceyPy coordinate-conversion contract only; it is not scientific registration or real-terrain qualification.
 
+## Remaining gates
 
-## CI correction — 2026-12-19
-
-- First full Actions run: [50555853260](https://github.com/HelaFaye/Lunar-Terrain-Core/actions/runs/50555853260).
-- All 28 test methods were discovered. The one failing assertion expected positive latitude for a synthetic ray lying in the equatorial plane; the implementation correctly returned latitude 0 and positive east longitude. Corrected the test to assert the positive longitude.
-- The optional SpiceyPy installation and real-library georec/recgeo round-trip passed. The SPICE adapter tests still use a fake SPICE module and placeholder kernels; no real kernel geometry is qualified.
-- Corrected run [50555919821](https://github.com/HelaFaye/Lunar-Terrain-Core/actions/runs/50555919821) completed successfully on all five jobs.
+1. Independently review the public tree's provenance, licensing, and privacy boundary before creating a release/tag.
+2. Verify the actual SLDEM2015 raster decoder, scaling behavior, and invalid/no-data masks.
+3. Execute against a verified local SPICE kernel set and record hashes/coverage.
+4. Validate frame transforms and camera pose against independent reference cases.
+5. Implement uncertainty propagation and a production full-frame traversal only when justified.
