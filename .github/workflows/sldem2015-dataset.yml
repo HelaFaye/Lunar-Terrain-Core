@@ -24,6 +24,17 @@ jobs:
           path: data/sldem2015-global-512ppd/
           key: sldem2015-global-512ppd-v1
 
+      - name: Check free disk space before acquisition
+        if: steps.dataset-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          available_bytes="$(df -B1 --output=avail "$GITHUB_WORKSPACE" | tail -n 1 | tr -d ' ')"
+          required_bytes=12000000000
+          if [ "$available_bytes" -lt "$required_bytes" ]; then
+            echo "Insufficient free disk space: ${available_bytes} bytes available; ${required_bytes} required for download and cache packaging."
+            exit 1
+          fi
+
       - name: Download source products on cache miss
         if: steps.dataset-cache.outputs.cache-hit != 'true'
         shell: bash
