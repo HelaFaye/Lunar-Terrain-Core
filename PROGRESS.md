@@ -32,3 +32,13 @@
 3. Execute against a verified local SPICE kernel set and record hashes/coverage.
 4. Validate frame transforms and camera pose against independent reference cases.
 5. Implement uncertainty propagation and a production full-frame traversal only when justified.
+
+
+## SLDEM2015 global acquisition pipeline — implementation added
+
+- Added a manually dispatched workflow for the official global 512-ppd JP2 and its PDS3 label.
+- Acquisition is isolated from ordinary tests and is not triggered by pushes or pull requests.
+- The workflow checks upstream byte counts, records SHA-256 hashes and source URLs, and stores a manifest with the dataset in a versioned cache.
+- The cache key is `sldem2015-global-512ppd-v1`; future workflows can restore the same key.
+- The workflow has not yet been run. No raster has been downloaded or decoded by this change.
+- GitHub Actions cache is reusable but evictable (default seven-day inactivity retention and 10-GB repository allowance); it is not permanent archival storage. The 5,463,941,625-byte JP2 fits below the default cache allowance by itself, but total repository cache usage must be monitored.
