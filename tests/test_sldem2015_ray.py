@@ -76,5 +76,15 @@ class Sldem2015RayIntersectionTests(unittest.TestCase):
             )
 
 
+    def test_distant_observer_intersection_is_numerically_stable(self):
+        hit = intersect_sldem2015_ray(
+            (1.0e12, 0.0, 0.0), (-1.0, 0.0, 0.0), lambda line, sample: 0.0,
+            grid=SLDEM2015_512, minimum_radius_km=1737.0,
+            maximum_radius_km=1738.0, latitude_type="planetocentric",
+        )
+        self.assertIsNotNone(hit)
+        self.assertAlmostEqual(hit.radius_km, 1737.4, places=3)
+        self.assertAlmostEqual(hit.point_body_fixed_km[0], 1737.4, places=3)
+
 if __name__ == "__main__":
     unittest.main()
