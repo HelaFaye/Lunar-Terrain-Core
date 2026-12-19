@@ -151,13 +151,15 @@ def _make_result(distance: float, value: tuple, iterations: int, latitude_type: 
 
 
 def _near_sphere_intersection(origin: Sequence[float], direction: Sequence[float], radius: float) -> float | None:
-    b = 2.0 * _dot(origin, direction)
-    c = _dot(origin, origin) - radius * radius
-    discriminant = b * b - 4.0 * c
-    if discriminant < 0:
+    # The closest-approach form avoids cancellation in b*b - 4*c for
+    # observer distances many orders of magnitude larger than lunar radius.
+    closest_t = -_dot(origin, direction)
+    impact_vector = _cross(origin, direction)
+    half_chord_squared = radius * radius - _dot(impact_vector, impact_vector)
+    if half_chord_squared < 0:
         return None
-    root = math.sqrt(max(0.0, discriminant))
-    roots = [value for value in ((-b - root) / 2.0, (-b + root) / 2.0) if value > 0]
+    half_chord = math.sqrt(max(0.0, half_chord_squared))
+    roots = [value for value in (closest_t - half_chord, closest_t + half_chord) if value > 0]
     return min(roots) if roots else None
 
 

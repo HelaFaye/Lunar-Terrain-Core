@@ -32,3 +32,9 @@
 3. Execute against a verified local SPICE kernel set and record hashes/coverage.
 4. Validate frame transforms and camera pose against independent reference cases.
 5. Implement uncertainty propagation and a production full-frame traversal only when justified.
+
+## Numerical robustness increment — 2026-12-19
+
+- Added a stable closest-approach sphere intersection calculation to camera and SLDEM ray geometry. The previous expanded quadratic discriminant subtracts very large, nearly equal terms for distant observers and can lose the small target-radius term.
+- Added two synthetic regression tests using a distant observer at 1e12 units; these test floating-point behavior only and do not constitute lunar-kernel or terrain-raster qualification.
+- Pending: run the complete Python matrix and optional SpiceyPy contract on the branch.
