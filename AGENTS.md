@@ -15,7 +15,6 @@ Never add downstream product content, private correspondence, private research n
 - Synthetic tests establish only synthetic behavior; never report them as real-data validation.
 - Read upstream labels/documentation before changing scientific constants.
 - Keep third-party source code out unless license and notices are separately reviewed.
-- Do not add AI authorship or collaborator attribution to project records.
 - Do not merge or release unreviewed changes.
 
 ## Tool economy and cost control

@@ -2,7 +2,7 @@
 
 ## Project source
 
-The Python modules in this repository are project-owned implementation code maintained by HelaFaye and are distributed under Apache-2.0. Copyright: 2026 HelaFaye. No AI authorship or collaborator attribution is asserted.
+The Python modules in this repository are project-owned implementation code maintained by HelaFaye and are distributed under Apache-2.0. Copyright: 2026 HelaFaye.
 
 ## Scientific data contracts
 
