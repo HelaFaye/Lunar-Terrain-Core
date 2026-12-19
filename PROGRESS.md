@@ -13,9 +13,25 @@
 ## CI evidence
 
 - Initial run [50555853260](https://github.com/HelaFaye/Lunar-Terrain-Core/actions/runs/50555853260) found one incorrect fixture assertion: an equatorial ray was expected to have positive latitude. The geometry returned zero latitude and positive east longitude, as expected; the assertion was corrected.
-- Corrected run [50555919821](https://github.com/HelaFaye/Lunar-Terrain-Core/actions/runs/50555919821) passed all five jobs: Python 3.10, 3.11, 3.12, 3.13, and the SpiceyPy-enabled Python 3.12 job.
+- Corrected seed run [50555919821](https://github.com/HelaFaye/Lunar-Terrain-Core/actions/runs/50555919821) passed all five jobs: Python 3.10, 3.11, 3.12, 3.13, and the SpiceyPy-enabled Python 3.12 job.
 - The SpiceyPy job installed pinned SpiceyPy 8.4.0 and passed the real-library `georec`/`recgeo` round-trip.
 - Fake-SPICE tests use synthetic placeholder kernels. No real SPICE kernel geometry is qualified.
+
+## Numerical robustness increment — merged
+
+- Replaced expanded sphere-intersection quadratic arithmetic with a stable closest-approach / impact-parameter formulation in camera and SLDEM ray paths.
+- Added two synthetic regression tests using a distant observer at 1e12 coordinate units.
+- Pull request #1 passed the Python 3.10–3.13 matrix and optional SpiceyPy contract, then merged to `main` as `fba36fd7b6809b21ce7f7e5bb2a7a8973559ef2e`.
+- These tests establish numerical behavior only; they do not qualify real SPICE kernels or terrain rasters.
+
+## SLDEM2015 global acquisition pipeline — implementation under review
+
+- Added a manually dispatched workflow for the official global 512-ppd JP2, its PDS3 label and auxiliary XML, and the global data-quality raster with its metadata.
+- Acquisition is isolated from ordinary tests and is not triggered by pushes or pull requests.
+- The workflow checks upstream byte counts, records SHA-256 hashes and source URLs, and stores a manifest with the dataset in a versioned cache.
+- The cache key is `sldem2015-global-512ppd-v1`; future workflows can restore the same key.
+- Pull request #2 has not been run. No raster has been downloaded or decoded by this change.
+- GitHub Actions cache is reusable but evictable; it is not permanent archival storage. The 5,463,941,625-byte JP2 fits below the default cache allowance by itself, but total repository cache usage must be monitored.
 
 ## Evidence boundaries
 
@@ -23,22 +39,13 @@
 - No SLDEM2015 raster has been downloaded or decoded.
 - No JP2 decoder, PDS no-data/quality mask, or raster interpolation implementation is included.
 - No source photograph, EXIF, image registration, camera pose fit, or real-data ray intersection has been performed.
-- Passing CI validates the code against synthetic fixtures and one SpiceyPy coordinate-conversion contract only; it is not scientific registration or real-terrain qualification.
+- Passing CI validates synthetic fixtures and one SpiceyPy coordinate-conversion contract only; it is not scientific registration or real-terrain qualification.
 
 ## Remaining gates
 
 1. Independently review the public tree's provenance, licensing, and privacy boundary before creating a release/tag.
-2. Verify the actual SLDEM2015 raster decoder, scaling behavior, and invalid/no-data masks.
-3. Execute against a verified local SPICE kernel set and record hashes/coverage.
-4. Validate frame transforms and camera pose against independent reference cases.
-5. Implement uncertainty propagation and a production full-frame traversal only when justified.
-
-
-## SLDEM2015 global acquisition pipeline — implementation added
-
-- Added a manually dispatched workflow for the official global 512-ppd JP2, its PDS3 label and auxiliary XML, and the global data-quality raster with its metadata.
-- Acquisition is isolated from ordinary tests and is not triggered by pushes or pull requests.
-- The workflow checks upstream byte counts, records SHA-256 hashes and source URLs, and stores a manifest with the dataset in a versioned cache.
-- The cache key is `sldem2015-global-512ppd-v1`; future workflows can restore the same key.
-- The workflow has not yet been run. No raster has been downloaded or decoded by this change.
-- GitHub Actions cache is reusable but evictable (default seven-day inactivity retention and 10-GB repository allowance); it is not permanent archival storage. The 5,463,941,625-byte JP2 fits below the default cache allowance by itself, but total repository cache usage must be monitored.
+2. Execute the dataset acquisition workflow on `main`, then verify the acquired products and inspect PDS/JP2 metadata.
+3. Verify decoder scaling behavior and invalid/no-data masks.
+4. Execute against a verified local SPICE kernel set and record hashes/coverage.
+5. Validate frame transforms and camera pose against independent reference cases.
+6. Implement uncertainty propagation and a production full-frame traversal only when justified.
