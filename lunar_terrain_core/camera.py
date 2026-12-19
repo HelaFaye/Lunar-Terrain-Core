@@ -102,13 +102,17 @@ def ray_sphere_intersection(
     direction = _normalize(_mat_vec(camera_to_body, ray_camera))
     origin = pose.camera_center_body_m
     offset = tuple(origin[i] - sphere_center_body_m[i] for i in range(3))
-    b = 2.0 * _dot(offset, direction)
-    c = _dot(offset, offset) - sphere_radius_m * sphere_radius_m
-    discriminant = b * b - 4.0 * c
-    if discriminant < 0:
+    # Use closest approach and the cross-product impact parameter rather
+    # than the expanded quadratic discriminant. The latter subtracts nearly
+    # equal, very large values for distant observers and can erase the lunar
+    # radius entirely through floating-point cancellation.
+    closest_t = -_dot(offset, direction)
+    impact_vector = _cross(offset, direction)
+    half_chord_squared = sphere_radius_m * sphere_radius_m - _dot(impact_vector, impact_vector)
+    if half_chord_squared < 0:
         raise ValueError("pixel ray does not intersect the sphere")
-    root = math.sqrt(max(0.0, discriminant))
-    distances = [t for t in ((-b - root) / 2.0, (-b + root) / 2.0) if t > 0]
+    half_chord = math.sqrt(max(0.0, half_chord_squared))
+    distances = [t for t in (closest_t - half_chord, closest_t + half_chord) if t > 0]
     if not distances:
         raise ValueError("sphere intersections are behind the camera")
     distance = min(distances)
@@ -122,6 +126,14 @@ def _finite_vector(values: Sequence[float], length: int, label: str) -> None:
 
 def _dot(a: Sequence[float], b: Sequence[float]) -> float:
     return sum(a[i] * b[i] for i in range(len(a)))
+
+
+def _cross(a: Sequence[float], b: Sequence[float]) -> tuple[float, float, float]:
+    return (
+        a[1] * b[2] - a[2] * b[1],
+        a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0],
+    )
 
 
 def _normalize(vector: Sequence[float]) -> tuple[float, ...]:
