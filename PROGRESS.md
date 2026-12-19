@@ -24,13 +24,14 @@
 - Pull request #1 passed the Python 3.10–3.13 matrix and optional SpiceyPy contract, then merged to `main` as `fba36fd7b6809b21ce7f7e5bb2a7a8973559ef2e`.
 - These tests establish numerical behavior only; they do not qualify real SPICE kernels or terrain rasters.
 
-## SLDEM2015 global acquisition pipeline — implementation under review
+## SLDEM2015 global acquisition pipeline — merged, not yet executed
 
+- Pull request #2 merged to `main` as `4c7dd2ce0936cbb48f53028d4f0f81ed5fea7e00`.
 - Added a manually dispatched workflow for the official global 512-ppd JP2, its PDS3 label and auxiliary XML, and the global data-quality raster with its metadata.
 - Acquisition is isolated from ordinary tests and is not triggered by pushes or pull requests.
 - The workflow checks upstream byte counts, records SHA-256 hashes and source URLs, and stores a manifest with the dataset in a versioned cache.
 - The cache key is `sldem2015-global-512ppd-v1`; future workflows can restore the same key.
-- Pull request #2 has not been run. No raster has been downloaded or decoded by this change.
+- The workflow has not been dispatched. No raster has been downloaded or decoded.
 - GitHub Actions cache is reusable but evictable; it is not permanent archival storage. The 5,463,941,625-byte JP2 fits below the default cache allowance by itself, but total repository cache usage must be monitored.
 
 ## Evidence boundaries
@@ -44,7 +45,7 @@
 ## Remaining gates
 
 1. Independently review the public tree's provenance, licensing, and privacy boundary before creating a release/tag.
-2. Execute the dataset acquisition workflow on `main`, then verify the acquired products and inspect PDS/JP2 metadata.
+2. Dispatch the dataset acquisition workflow on `main`, then verify the acquired products and inspect PDS/JP2 metadata.
 3. Verify decoder scaling behavior and invalid/no-data masks.
 4. Execute against a verified local SPICE kernel set and record hashes/coverage.
 5. Validate frame transforms and camera pose against independent reference cases.
