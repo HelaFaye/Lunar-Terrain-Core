@@ -11,3 +11,6 @@ htmlcov/
 *.tls
 *.tpc
 *.tf
+
+# Downloaded scientific datasets are external, cached CI inputs.
+/data/
