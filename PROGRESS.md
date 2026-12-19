@@ -1,0 +1,25 @@
+# Progress
+
+## 2026-12-19 — Initial public seed
+
+- Confirmed repository was public and empty before seeding.
+- Added standard Apache License 2.0.
+- Reviewed candidate increments for camera geometry, SPICE observer geometry, SLDEM2015 grid mapping, and sparse ray intersection.
+- Excluded pan/manufacturing geometry, product-specific layer semantics, observation records, handoffs, and private research notes.
+- Exported standalone modules and synthetic tests under a new package name.
+- Added generic documentation, scope/provenance boundaries, plan, and contributor guidance.
+- CI actions are pinned to verified full commit SHAs.
+
+## Validation status
+
+- Source test counts from prior isolated checks: camera 5; fake-SPICE 5 plus one optional SpiceyPy runtime test; SLDEM grid 9; sparse ray 7.
+- Those earlier isolated counts are not a substitute for running this repository's test suite.
+- No real SPICE kernel set, SLDEM raster, raster decoder, image, or camera pose has been processed.
+- First workflow run and full-tree audit are pending.
+
+## Next
+
+1. Run the new repository's complete synthetic suite and inspect failures.
+2. Inspect the committed tree and CI results.
+3. Re-audit provenance, licensing, and private-data exclusion.
+4. Keep real-data qualification as a separate gate.
