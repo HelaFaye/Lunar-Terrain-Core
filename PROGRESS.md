@@ -36,7 +36,7 @@
 
 ## SLDEM2015 global acquisition pipeline — implementation added
 
-- Added a manually dispatched workflow for the official global 512-ppd JP2 and its PDS3 label.
+- Added a manually dispatched workflow for the official global 512-ppd JP2, its PDS3 label and auxiliary XML, and the global data-quality raster with its metadata.
 - Acquisition is isolated from ordinary tests and is not triggered by pushes or pull requests.
 - The workflow checks upstream byte counts, records SHA-256 hashes and source URLs, and stores a manifest with the dataset in a versioned cache.
 - The cache key is `sldem2015-global-512ppd-v1`; future workflows can restore the same key.
