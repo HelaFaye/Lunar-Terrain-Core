@@ -14,11 +14,12 @@ Maintain a small, reusable lunar observer/camera/terrain geometry core, independ
 ## Qualification backlog
 
 1. Independently review provenance, licensing, and privacy before a release/tag.
-2. Inspect the actual PDS raster and verify decoder scaling behavior.
-3. Implement and test PDS no-data/quality masks and raster interpolation.
-4. Execute a verified SPICE kernel set and record file hashes and frame/time coverage.
-5. Validate frame transformations and camera pose against independent reference cases.
-6. Develop uncertainty propagation and full-frame acceleration only when justified.
+2. Add a manually triggered, isolated SLDEM2015 global 512-ppd acquisition job with SHA-256 manifest and versioned cache.
+3. Inspect the downloaded PDS raster and verify decoder scaling behavior.
+4. Implement and test PDS no-data/quality masks and raster interpolation.
+5. Execute a verified SPICE kernel set and record file hashes and frame/time coverage.
+6. Validate frame transformations and camera pose against independent reference cases.
+7. Develop uncertainty propagation and full-frame acceleration only when justified.
 
 ## Publication boundary
 
