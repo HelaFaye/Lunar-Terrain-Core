@@ -23,3 +23,9 @@ Maintain a small, reusable lunar observer/camera/terrain geometry core, independ
 ## Publication boundary
 
 Only reusable code, synthetic tests, generic scientific documentation, and primary-source references belong here. No photographs, image-derived data, observation ledgers, commercial plans, or private project history.
+
+## Numerical robustness increment
+
+- Replace expanded sphere-intersection quadratic arithmetic with a closest-approach / impact-parameter formulation in both camera and SLDEM ray paths.
+- Add distant-observer regression cases at 1e12 coordinate units to expose cancellation that can erase a small body's radius in the quadratic discriminant.
+- Keep this a numerical implementation improvement only; it does not change real-data qualification status.
