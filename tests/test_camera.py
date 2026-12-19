@@ -59,6 +59,19 @@ class CameraProjectionTests(unittest.TestCase):
                                     sphere_radius_m=0.0)
 
 
+    def test_distant_camera_ray_intersection_is_numerically_stable(self):
+        distant_pose = CameraPose(
+            camera_center_body_m=(1.0e12, 0.0, 0.0),
+            body_to_camera=((0.0, -1.0, 0.0),
+                            (0.0, 0.0, 1.0),
+                            (-1.0, 0.0, 0.0)),
+        )
+        point = ray_sphere_intersection(
+            (50.0, 50.0), distant_pose, self.intrinsics, sphere_radius_m=1737.4
+        )
+        self.assertAlmostEqual(point[0], 1737.4, places=3)
+        self.assertAlmostEqual(point[1], 0.0, places=3)
+        self.assertAlmostEqual(point[2], 0.0, places=3)
 
 if __name__ == "__main__":
     unittest.main()
