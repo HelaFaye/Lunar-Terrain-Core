@@ -2,7 +2,7 @@
 
 ## SLDEM2015 global 512-ppd product
 
-The workflow `.github/workflows/sldem2015-dataset.yml` acquires the global JPEG2000 product and its PDS3 label from the upstream archive:
+The workflow `.github/workflows/sldem2015-dataset.yml` acquires the global JPEG2000 product, its PDS3 label and auxiliary XML, plus the global data-quality raster and its metadata from the upstream archive:
 
 - [SLDEM2015 global JP2 archive](https://imbrium.mit.edu/DATA/SLDEM2015/GLOBAL/JP2/)
 - [Product description and citation](https://pgda.gsfc.nasa.gov/products/54)
@@ -11,10 +11,14 @@ Products:
 
 - `SLDEM2015_512_60S_60N_000_360.JP2` — 5,463,941,625 bytes.
 - `SLDEM2015_512_60S_60N_000_360_JP2.LBL` — 5,038 bytes.
+- `SLDEM2015_512_60S_60N_000_360_AUX.XML` — 3,035 bytes.
+- `SLDEM2015_DATA_QUALITY.JP2` — 13,049 bytes.
+- `SLDEM2015_DATA_QUALITY_JP2.LBL` — 4,604 bytes.
+- `SLDEM2015_DATA_QUALITY_AUX.XML` — 1,292 bytes.
 
 ## Acquisition
 
-Run the **SLDEM2015 dataset acquisition** workflow manually on the `main` branch. It is intentionally not triggered by pushes or pull requests. The job downloads the two upstream files only when its exact cache key is absent, validates the published archive byte counts, computes SHA-256 hashes, and writes `manifest.json` and `SHA256SUMS`.
+Run the **SLDEM2015 dataset acquisition** workflow manually on the `main` branch. It is intentionally not triggered by pushes or pull requests. The job downloads the products only when its exact cache key is absent, validates published archive byte counts, computes SHA-256 hashes, and writes `manifest.json` and `SHA256SUMS`.
 
 Cache key:
 
@@ -32,4 +36,4 @@ GitHub Free artifact storage is smaller than this dataset, so the workflow does 
 
 ## Scientific boundary
 
-Successful acquisition and checksum verification do not establish that the JP2 decoder, PDS scaling, no-data handling, quality mask, interpolation, or terrain intersection is correct. Those remain separate qualification tasks.
+Successful acquisition and checksum verification do not establish that the JP2 decoder, PDS scaling, no-data handling, quality-mask interpretation, interpolation, or terrain intersection is correct. Those remain separate qualification tasks.
