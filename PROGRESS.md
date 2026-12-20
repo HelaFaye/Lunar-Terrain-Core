@@ -85,9 +85,10 @@
 ## Cross-resolution source-value comparison — workflow prepared, manual run pending
 
 - Added `.github/workflows/sldem2015-cross-resolution.yml` on branch `test/sldem2015-cross-resolution-values`.
-- The workflow restores the existing 128-ppd v2 and 512-ppd v1 caches using lookup-only cache operations; it fails on a cache miss and does not download, rewrite, or save either source bundle.
+- The workflow restores the existing 128-ppd v2 and 512-ppd v1 caches using the dedicated `actions/cache/restore` action; it fails on a cache miss and restores files without any cache-save/post action.
 - It rechecks exact source file sizes, SHA-256SUMS, and manifest JSON before installing GDAL.
 - It compares five geographically distributed 16×16 windows from the 128-ppd raster against the exact corresponding 64×64 windows from the 512-ppd raster. Each coarse cell maps to its 4×4 fine footprint.
 - It reports coarse-minus-fine-block-mean bias, MAE, RMSE, P95/max absolute difference, comparison against the fine-block median, and within-block fine-grid relief. Raw Int16 values are used; the shared 0.5 m PDS scale is applied to differences; -32768 no-data samples are excluded.
 - This is a bounded source-value characterization, not a full-raster comparison, proof of 4×4 averaging semantics, independent terrain validation, or a terrain-intersection qualification.
-- Next gate: merge after CI review, then manually dispatch the workflow on main. No workflow-dispatch API is available in the connected GitHub integration, so the user must start the manual run from Actions.
+- First manual dispatch [50561247781](https://github.com/HelaFaye/Lunar-Terrain-Core/actions/runs/50561247781) found both cache keys but failed because `lookup-only: true` deliberately skipped file restoration; the subsequent verification step therefore could not find the dataset directory. This was a workflow implementation defect, not cache loss or checksum failure.
+- Corrective branch `fix/sldem2015-cache-restore-only` replaces `actions/cache` with `actions/cache/restore` for both immutable keys. This restores cached files while avoiding cache-save operations. CI review and a second manual dispatch remain pending.

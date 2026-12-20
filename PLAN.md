@@ -48,6 +48,9 @@ Only reusable code, synthetic tests, generic scientific documentation, and prima
 
 ## Cross-resolution source-value comparison workflow
 
-The manual workflow `.github/workflows/sldem2015-cross-resolution.yml` restores the existing 128-ppd v2 and 512-ppd v1 caches in lookup-only mode; it does not download, overwrite, or save either dataset. It verifies published file sizes, cached SHA-256 manifests, and then compares five geographically distributed 16×16 coarse windows with their exactly aligned 64×64 fine windows.
+The manual workflow `.github/workflows/sldem2015-cross-resolution.yml` uses the dedicated `actions/cache/restore` action for the existing 128-ppd v2 and 512-ppd v1 caches; it restores files but has no cache-save/post action, so it does not overwrite or save either dataset. It verifies published file sizes, cached SHA-256 manifests, and then compares five geographically distributed 16×16 coarse windows with their exactly aligned 64×64 fine windows.
 
 For each coarse cell, the workflow compares its raw Int16 sample with the mean and median of the corresponding valid 4×4 fine samples. It excludes the PDS no-data sentinel (−32768), applies the shared 0.5 m scale to differences, and reports bias, MAE, RMSE, P95/max absolute difference, and within-block fine-grid relief. The workflow is manual and main-only. These bounded samples characterize source-product differences only; they do not establish full-raster agreement, 128-ppd averaging semantics, or terrain accuracy.
+
+
+The first manual dispatch, [50561247781](https://github.com/HelaFaye/Lunar-Terrain-Core/actions/runs/50561247781), found both cache keys but failed because `lookup-only: true` checks cache availability without restoring files. The workflow is being corrected to use `actions/cache/restore` so the subsequent checksum and bounded decode steps receive the actual cached files.
