@@ -108,3 +108,89 @@ All engines must consume the same canonical scene fixture and render configurati
 - Atmospheric parameters are independently represented from engine art controls.
 - Higher-resolution output is labelled as rendering resolution, not terrain resolution or measurement accuracy.
 - Real-data claims require independent source/metadata checks and documented validation; synthetic CI alone is insufficient.
+
+
+## Priority-aware restoration scheduling (downstream CI)
+
+The restoration queue is a downstream reconstruction-project concern, not a new responsibility for this public geometry core. Keep the 48-image source inventory, image identifiers, photographs, EXIF, observation ledger, user-specific priorities, and fitted reconstruction parameters outside this repository. This document defines only the engine-neutral scheduling contract and integration requirements.
+
+### Ordering model
+
+Maintain two independent orderings:
+
+- **Canonical sequence:** immutable artist/source sequence identifier. It is provenance, not execution order.
+- **Run priority:** a per-run scheduling value supplied by an explicit selection or a downstream queue manifest. It must never rewrite canonical sequence or evidence records.
+
+Recommended deterministic sort key:
+
+1. Explicitly selected image IDs, in the order supplied by the user.
+2. Remaining eligible work by descending numeric priority.
+3. Within equal priority, stable canonical sequence and then stable image ID.
+
+Aging/fairness may promote repeatedly deferred work, but must be deterministic and recorded in the run manifest. A priority update affects pending work only; it must not invalidate or reorder already completed outputs.
+
+### Job stages and dependencies
+
+Represent each image as a dependency graph rather than one opaque render job:
+
+1. **Source validation** — verify source identity, content hash, required metadata, and permitted access.
+2. **Preview** — produce a bounded, low-cost diagnostic output from currently verified inputs.
+3. **Geometry preparation** — generate or retrieve neutral geometry with source and algorithm fingerprints.
+4. **Condition/model preparation** — load only verified observation parameters; unknown conditions remain unknown.
+5. **Engine render** — run Blender, Unreal Engine, Unity, or Godot as independent targets.
+6. **Validation/publication** — validate output dimensions, metadata, checksums, and provenance before marking a stage ready.
+
+A preview may run before full geometry only when its declared input contract permits it. A high-resolution render must wait for all required dependencies. Engine outputs are separate targets: a successful Blender render must not be blocked by an unavailable Unity or Unreal toolchain.
+
+### Queue record and state model
+
+The downstream project should own a versioned JSON queue manifest. Each record should contain only the downstream image key, immutable canonical sequence key, requested priority, requested targets, dependency fingerprints, attempt count, and stage states. The public core must not define or store the 48 actual records.
+
+Suggested states are `pending`, `ready`, `running`, `succeeded`, `failed`, and `blocked`. Record a concise failure class and retryability separately from state. A retry must not convert an invalid or provenance-mismatched artifact into a success.
+
+### Checkpoint and resume contract
+
+- Derive a stage fingerprint from source content hashes, stage/algorithm version, configuration, dependency fingerprints, and target engine/version where applicable.
+- Write outputs to a temporary path; validate them; atomically promote only complete outputs.
+- A checkpoint is reusable only when its manifest schema, fingerprint, file existence, and checksum all validate.
+- Resume from the first incomplete or invalid stage. Preserve valid earlier stages and isolate failures to the affected image/engine target.
+- Persist durable checkpoints in the downstream project's chosen artifact/object store. GitHub Actions artifacts are suitable for short-lived run handoff; their retention is not a durable project database. Actions cache is for reproducible source/dependency caches, not authoritative result state.
+- Use a run-scoped concurrency group or equivalent lock for queue-state updates. Avoid concurrent writers overwriting each other's status snapshots.
+
+### Workflow inputs and resource controls
+
+The downstream workflow should accept:
+- an explicit ordered list of image keys (optional);
+- priority mode (`selected-first`, `priority`, or `canonical`);
+- output level (`preview` or `full`);
+- requested engine targets;
+- bounded worker count and optional per-engine resource limits;
+- resume policy and a queue-manifest revision.
+
+Validate all inputs against the downstream manifest before scheduling. Default to preview and conservative concurrency. Do not assume that four engine builds can safely run in parallel on one runner; measure memory, disk, GPU, and licence/tool availability first. Do not silently start paid or hosted engine services.
+
+### Acceptance tests before enabling the queue
+
+Use synthetic fixture IDs, never the real 48-image inventory, in this public repository or its CI. The downstream implementation should test:
+
+- explicit selection order and deterministic tie-breaking;
+- canonical order remains unchanged after priority edits;
+- pending-only reprioritization;
+- dependency blocking and independent engine targets;
+- fair promotion without starvation;
+- successful checkpoint reuse and invalid-checkpoint rejection;
+- interruption between temporary write and atomic promotion;
+- one-image/one-engine failure isolation and bounded retry;
+- concurrent queue-state update protection;
+- summary counts that reconcile exactly with all scheduled records.
+
+### Rollout
+
+1. Implement and unit-test the scheduler in the separate reconstruction project using synthetic fixture records.
+2. Add a dry-run mode that prints the resolved queue without launching renderers.
+3. Add preview-only jobs and validate artifact/checkpoint resumption.
+4. Integrate Blender as the first reference target; add Unity and Godot, then Unreal, as separately gated targets.
+5. Enable bounded parallelism only after resource measurements and deterministic replay tests.
+6. Connect the private 48-image inventory only in its controlled project, after source identity and evidence-ledger policy are established.
+
+This is a design contract only. No priority scheduler, image inventory, restoration worker, or engine integration is implemented in Lunar-Terrain-Core.
