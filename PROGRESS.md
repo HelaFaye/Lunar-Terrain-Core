@@ -144,3 +144,10 @@
 - Added `docs/SYNTHETIC_VALIDATION.md` describing the required repository secrets, dispatch contract, and evidence/security boundaries.
 - No private source, repository history, image assets, ledgers, or test artifacts have been added to this repository. No downstream validation run has occurred yet; the workflow requires the two repository secrets and a manual dispatch after the workflow is merged to the default branch.
 - The existing core CI is expected to validate the public repository change on its pull request; that result will not be represented as a downstream scheduler test.
+
+
+## 2026-12-20 — synthetic contract harness extended
+
+- Extended the manual-only, read-only sparse-checkout validation harness by two explicit paths for a transactional coordination module and its synthetic tests.
+- No downstream source code, fixture data, artwork, image inventory, or repository history was copied into this public repository.
+- Validation still requires an owner-dispatched run against a pinned full source SHA; public core CI is not a substitute for that downstream run.
