@@ -43,14 +43,15 @@
 - The run restored the 512-ppd cache; acquisition was skipped. All six byte-count and SHA-256 checks passed. GDAL 3.12.2 opened both JP2 products. DEM driver/dimensions/type/geotransform, quality driver/dimensions/type/geotransform, PDS declarations, AUX no-data declaration, and the 64-record 8x8 sample assertions all passed.
 - This establishes cache integrity, metadata assertions, and a bounded decode only. No full-raster decode, independent control-point validation, quality-map registration, or real terrain intersection has been performed.
 
-## Reduced 128-ppd cache workflow — proposed
+## Reduced 128-ppd cache workflow — merged, first acquisition pending
 
-- Added a separate manual-only workflow at `.github/workflows/sldem2015-reduced.yml` on branch `ci/sldem2015-128ppd-cache`.
-- It uses only the official 128-ppd elevation JP2, PDS label, and AUX XML; it excludes the quality raster because its longitude registration remains unresolved.
-- The immutable cache key is `sldem2015-global-128ppd-v1`; the path is `data/sldem2015-global-128ppd/`. On cache miss, the three files are size-checked, SHA-256 hashed, and recorded in a manifest. On restore, their sizes and hashes are checked again.
-- The bounded inspection checks the expected 46,080 × 15,360 Int16 JP2 and 128-ppd geotransform, prints the upstream PDS/AUX metadata, and decodes only an 8x8 sample.
-- The workflow is manual and main-only. It has not yet been run; the branch/PR CI cannot trigger it because the workflow intentionally requires `main`.
-- The 128-ppd assertions do not yet establish PDS scaling/no-data correctness or qualify terrain intersections. Compare its label/AUX semantics with the inspected 512-ppd product before integrating it into geometry fixtures.
+- PR #5, [Add isolated reduced 128-ppd SLDEM2015 cache](https://github.com/HelaFaye/Lunar-Terrain-Core/pull/5), merged to `main` as `3a3fa02368bc7db722ecea57b69ac57a5c7055f7`.
+- The PR test run [50558631346](https://github.com/HelaFaye/Lunar-Terrain-Core/actions/runs/50558631346) passed all five jobs: Python 3.10, 3.11, 3.12, 3.13, and optional SpiceyPy.
+- The workflow `.github/workflows/sldem2015-reduced.yml` uses only the official 128-ppd elevation JP2, PDS label, and AUX XML; it excludes the quality raster because its longitude registration remains unresolved.
+- Immutable cache key: `sldem2015-global-128ppd-v1`; path: `data/sldem2015-global-128ppd/`. Cache miss acquisition checks expected sizes, computes SHA-256 values, and records a manifest. Cache restores recheck sizes and hashes.
+- Bounded inspection checks the expected 46,080 × 15,360 Int16 JP2 and 128-ppd geotransform, prints the PDS/AUX metadata, and decodes only an 8x8 sample.
+- The workflow is manual and main-only. It has not yet been dispatched; its first run will download about 495 MB plus metadata and populate the separate reduced cache.
+- The workflow's assertions do not establish PDS scaling/no-data correctness or qualify terrain intersections. Compare the 128-ppd label/AUX semantics with the inspected 512-ppd product before using it in geometry fixtures.
 
 ## Evidence boundaries
 
@@ -62,10 +63,10 @@
 
 ## Remaining gates
 
-1. Independently review the public tree's provenance, licensing, and privacy boundary before creating a release/tag.
-2. Run the manual 128-ppd workflow on `main` and review its PDS/JP2/AUX output.
-3. Compare 128-ppd scaling and no-data semantics with 512 ppd before sharing raster fixtures.
-4. Verify decoder scaling behavior and invalid/no-data masks.
-5. Execute against a verified local SPICE kernel set and record hashes/coverage.
-6. Validate frame transforms and camera pose against independent reference cases.
-7. Implement uncertainty propagation and a production full-frame traversal only when justified.
+1. Dispatch the manual 128-ppd workflow on `main` and review its PDS/JP2/AUX output.
+2. Compare 128-ppd scaling and no-data semantics with 512 ppd before sharing raster fixtures.
+3. Verify decoder scaling behavior and invalid/no-data masks.
+4. Execute against a verified local SPICE kernel set and record hashes/coverage.
+5. Validate frame transforms and camera pose against independent reference cases.
+6. Implement uncertainty propagation and a production full-frame traversal only when justified.
+7. Independently review the public tree's provenance, licensing, and privacy boundary before creating a release/tag.
