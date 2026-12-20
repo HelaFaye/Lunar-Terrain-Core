@@ -16,10 +16,9 @@ Maintain a small, reusable lunar observer/camera/terrain geometry core, independ
 ## Qualification backlog
 
 1. Independently review provenance, licensing, and privacy before a release/tag.
-2. Rerun the manual dataset workflow on `main` to restore the saved cache and inspect PDS labels, auxiliary XML, JP2 headers, and a bounded decoded elevation window.
-3. Reconcile PDS label dimensions, projection, coordinate conventions, scaling, and no-data declarations with GDAL's JP2 interpretation.
-4. Inspect the official 128-ppd product labels and determine the minimum reduced cache set for routine real-raster CI.
-5. Implement and test PDS no-data/quality masks and raster interpolation.
+2. Add deterministic assertions for the acquired 512-ppd PDS/JP2 metadata and bounded raw-sample decoding; keep the quality-map longitude convention unresolved until reconciled.
+3. Inspect the official 128-ppd product labels and JP2 headers, then establish the minimum reduced cache set for routine real-raster CI.
+4. Implement and test raster no-data/quality masks and interpolation without mixing invalid samples.
 6. Execute a verified SPICE kernel set and record file hashes and frame/time coverage.
 7. Validate frame transformations and camera pose against independent reference cases.
 8. Develop uncertainty propagation and full-frame acceleration only when justified.
