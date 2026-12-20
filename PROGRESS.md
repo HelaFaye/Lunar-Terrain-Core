@@ -31,8 +31,15 @@
 - Acquisition is isolated from ordinary tests and is not triggered by pushes or pull requests.
 - The workflow checks upstream byte counts, records SHA-256 hashes and source URLs, and stores a manifest with the dataset in a versioned cache.
 - The cache key is `sldem2015-global-512ppd-v1`; future workflows can restore the same key.
-- The workflow has not been dispatched. No raster has been downloaded or decoded.
-- GitHub Actions cache is reusable but evictable; it is not permanent archival storage. The 5,463,941,625-byte JP2 fits below the default cache allowance by itself, but total repository cache usage must be monitored.
+- The workflow has not been dispatched. The connected GitHub toolset provides read access to Actions but no workflow-dispatch write operation; no metered browser automation or paid service was invoked. The owner can start it manually from the workflow page on `main`.
+- No raster has been downloaded or decoded.
+
+## Preliminary reduced-cache assessment
+
+- The official archive index lists a global 128-ppd JP2 at 495,358,026 bytes and its label and auxiliary XML; the global 256-ppd JP2 is 1,664,615,694 bytes. The global 512-ppd JP2 is 5,463,941,625 bytes.
+- The 128-ppd product is about 9.1% of the 512-ppd file size and is a publisher-provided product, avoiding an unqualified locally resampled derivative.
+- Candidate: use 128 ppd for routine real-raster integration; make the quality raster optional for mask-specific jobs; retain global 512 ppd for explicit high-resolution qualification; consider one official 512-ppd tile for a regional high-resolution test.
+- This is a documented candidate only. No reduced cache key or workflow exists yet; verify labels, dimensions, scaling, and quality-raster semantics before implementation.
 
 ## Evidence boundaries
 
@@ -45,8 +52,9 @@
 ## Remaining gates
 
 1. Independently review the public tree's provenance, licensing, and privacy boundary before creating a release/tag.
-2. Dispatch the dataset acquisition workflow on `main`, then verify the acquired products and inspect PDS/JP2 metadata.
-3. Verify decoder scaling behavior and invalid/no-data masks.
-4. Execute against a verified local SPICE kernel set and record hashes/coverage.
-5. Validate frame transforms and camera pose against independent reference cases.
-6. Implement uncertainty propagation and a production full-frame traversal only when justified.
+2. Dispatch the full dataset acquisition workflow on `main`, then verify the acquired products and inspect PDS/JP2 metadata.
+3. Inspect the official 128-ppd product labels and determine the minimum reduced cache set for routine CI.
+4. Verify decoder scaling behavior and invalid/no-data masks.
+5. Execute against a verified local SPICE kernel set and record hashes/coverage.
+6. Validate frame transforms and camera pose against independent reference cases.
+7. Implement uncertainty propagation and a production full-frame traversal only when justified.
