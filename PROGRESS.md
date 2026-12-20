@@ -65,7 +65,7 @@
 
 ## Remaining gates
 
-1. Complete representative cross-resolution source-value comparisons using bounded windows from both cached rasters.
+1. Complete representative overview-level source-value comparisons using bounded windows from both cached rasters; native 512-ppd window reads need a separate decoder/tiling investigation.
 2. Verify decoder scaling behavior and invalid/no-data masks.
 4. Execute against a verified local SPICE kernel set and record hashes/coverage.
 5. Validate frame transforms and camera pose against independent reference cases.
@@ -92,3 +92,13 @@
 - This is a bounded source-value characterization, not a full-raster comparison, proof of 4×4 averaging semantics, independent terrain validation, or a terrain-intersection qualification.
 - First manual dispatch [50561247781](https://github.com/HelaFaye/Lunar-Terrain-Core/actions/runs/50561247781) found both cache keys but failed because `lookup-only: true` deliberately skipped file restoration; the subsequent verification step therefore could not find the dataset directory. This was a workflow implementation defect, not cache loss or checksum failure.
 - Corrective branch `fix/sldem2015-cache-restore-only` replaces `actions/cache` with `actions/cache/restore` for both immutable keys. This restores cached files while avoiding cache-save operations. CI review and a second manual dispatch remain pending.
+
+
+## Cross-resolution workflow diagnosis — native JP2 window reads
+
+- The corrected cache-restore run [50561429218](https://github.com/HelaFaye/Lunar-Terrain-Core/actions/runs/50561429218) restored both immutable caches, verified all six source-file sizes and SHA-256 checks, and installed GDAL successfully.
+- Its comparison step was cancelled at the 30-minute job timeout. Job logs show the Python process remained inside its first gdal_translate call; the operation was terminated, so no source-value metrics were produced.
+- Inspection of the GDAL header output shows the 512-ppd JP2OpenJPEG base band advertises 30,720 × 30,720 blocks. The 512-ppd dataset also contains internal overviews at 256 ppd and 128 ppd.
+- This is a decoder/block-layout performance issue, not a cache-integrity issue. The native 512-ppd window workflow is not considered validated.
+- Revised approach: open each JP2 once using GDAL Python bindings, compare the 128-ppd source with the 128-ppd internal overview of the 512-ppd JP2 on their common grid, and emit per-window progress. This intentionally changes the measurement: it no longer claims to compare native 512-ppd samples or 4×4 fine-pixel means.
+- The revised workflow is a manual diagnostic. It still requires a successful main-branch dispatch before any comparison results can be reported.
