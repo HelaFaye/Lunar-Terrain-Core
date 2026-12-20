@@ -18,7 +18,7 @@ Maintain a small, reusable lunar observer/camera/terrain geometry core, independ
 
 ## Qualification backlog
 
-1. Run the new manual cross-resolution workflow against both immutable caches; review bounded source-value differences and distinguish them from registration error or any claim that 128-ppd pixels are 4x4 means.
+1. Complete the revised bounded comparison of the 128-ppd source against the 128-ppd internal overview in the 512-ppd JP2. Native 512-ppd window reads are currently impractical with the JP2OpenJPEG block layout; keep that as a separate decoder/tiling investigation.
 2. Implement and test raster no-data masks and interpolation without mixing invalid samples. Quality-map longitude registration remains unresolved.
 3. Execute a verified SPICE kernel set and record file hashes and frame/time coverage.
 4. Validate frame transformations and camera pose against independent reference cases.
