@@ -20,10 +20,10 @@ Maintain a small, reusable lunar observer/camera/terrain geometry core, independ
 
 1. Complete cross-resolution source-value comparison on representative windows from both cached rasters; distinguish observed differences from a claim that 128-ppd pixels are 4x4 means.
 2. Implement and test raster no-data masks and interpolation without mixing invalid samples. Quality-map longitude registration remains unresolved.
-4. Execute a verified SPICE kernel set and record file hashes and frame/time coverage.
-5. Validate frame transformations and camera pose against independent reference cases.
-6. Develop uncertainty propagation and full-frame acceleration only when justified.
-7. Independently review provenance, licensing, and privacy before a release/tag.
+3. Execute a verified SPICE kernel set and record file hashes and frame/time coverage.
+4. Validate frame transformations and camera pose against independent reference cases.
+5. Develop uncertainty propagation and full-frame acceleration only when justified.
+6. Independently review provenance, licensing, and privacy before a release/tag.
 
 ## Reduced-data CI profile
 
