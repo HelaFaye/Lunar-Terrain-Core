@@ -1,7 +1,7 @@
-"""PDS-label-driven grid and radius mapping for the SLDEM2015 512 ppd product.
+"""PDS-label-driven grid and radius mapping for SLDEM2015 128/512 ppd products.
 
-No raster file is opened here. The constants are transcribed from the
-SLDEM2015_512_60S_60N_000_360_JP2.LBL product label.
+No raster file is opened here. Constants are transcribed from the respective
+official 128- and 512-ppd PDS3 product labels.
 """
 
 from __future__ import annotations
