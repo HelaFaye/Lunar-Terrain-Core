@@ -26,6 +26,24 @@ Cache key:
 
 A future workflow can restore the same cache key and path using the pinned `actions/cache` action. The dataset directory is `data/sldem2015-global-512ppd/` and is git-ignored so the raster is never committed to source control.
 
+## Reduced-cache candidate for routine CI
+
+The official [same archive index](https://imbrium.mit.edu/DATA/SLDEM2015/GLOBAL/JP2/) publishes a lower-resolution global 128-ppd product alongside the 512-ppd product:
+
+- `SLDEM2015_128_60S_60N_000_360.JP2` — 495,358,026 bytes.
+- `SLDEM2015_128_60S_60N_000_360_JP2.LBL` — 5,035 bytes.
+- `SLDEM2015_128_60S_60N_000_360_AUX.XML` — 2,713 bytes.
+
+The 128-ppd raster is about 9.1% of the 512-ppd raster's compressed file size. The official global 256-ppd product is 1,664,615,694 bytes, a possible intermediate tier. NASA's [product description](https://pgda.gsfc.nasa.gov/products/54) identifies 128, 256, and 512 ppd as available global JPEG2000 resolutions.
+
+Preliminary profile design:
+
+1. **Routine geometry/decode CI:** official 128-ppd JP2 plus its own PDS label and auxiliary XML. This is the preferred reduced baseline because it is a source-published product, not a locally resampled derivative.
+2. **Quality-mask CI:** add the global data-quality raster and its metadata only when a job tests those semantics. Verify its label and spatial correspondence before treating it as a mask.
+3. **High-resolution CI:** retain the full global 512-ppd product for explicit qualification. For a geographically bounded test, evaluate one official 512-ppd tile and its corresponding label/XML rather than restoring the global mosaic.
+
+The reduced profiles are candidates only. No reduced cache has been created, and no routine CI job currently consumes one. Before implementation, inspect the acquired PDS labels, verify dimensions/projection/scaling, and decide which tests actually require the quality product. Use distinct immutable cache keys for distinct source bundles; avoid generating downsampled files until their interpolation and provenance semantics are separately validated.
+
 ## Integrity and retention limitations
 
 The upstream directory listing publishes file sizes but not publisher-signed SHA-256 checksums. Therefore, the workflow records hashes from the first successful HTTPS acquisition and verifies those same hashes on later cache restores. This detects cache corruption, but does not independently authenticate the first download against a publisher-provided digest.
