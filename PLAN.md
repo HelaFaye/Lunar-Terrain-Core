@@ -61,3 +61,11 @@ The first manual dispatch, [50561247781](https://github.com/HelaFaye/Lunar-Terra
 - Engine adapters share neutral geometry and a versioned scientific manifest. Double-precision body-fixed coordinates remain authoritative; adapters convert explicitly to local engine coordinates.
 - Implementation order: resumable raster windows/tiles; validated small-region mesh; Blender reference adapter; Unity/Godot/Unreal adapters; shared LOD; independently tested atmospheric/colour model; evidence-backed image reconstruction.
 - This is planning documentation only. No engine adapter, atmospheric simulation, 48-image reconstruction, or resumable tile processor is implemented by this documentation change.
+
+## Resumable bounded overview comparison
+
+The manual workflow `.github/workflows/sldem2015-cross-resolution.yml` is being refactored into five independent matrix jobs, one for each existing geographic window. Each job re-restores both immutable source caches and rechecks the complete source bundle sizes, SHA-256 manifests, and JSON manifests before reading its window. The comparison implementation lives in `scripts/sldem2015_overview_compare.py`; it emits one atomic JSON checkpoint per window. The checkpoint fingerprint includes both JP2 SHA-256 values, the comparison algorithm version, grid/overview identity, window size, scale, and no-data sentinel.
+
+Each successful window uploads a uniquely named, immutable Actions artifact. If a matrix job fails, use GitHub's **Re-run failed jobs** on that same workflow run: successful window jobs and their artifacts remain the completed checkpoints, while failed jobs are recomputed. The aggregate job downloads the five artifacts and refuses missing/duplicate windows, mixed fingerprints, unsupported schemas, or non-finite metrics. Artifacts are retained for 14 days. This is same-run retry/resumption, not a durable cross-run checkpoint database; a new dispatch starts a new comparison. Actions cache remains source-data storage only and is not used as the result checkpoint store.
+
+The aggregate still compares the official 128-ppd source to the 128-ppd internal overview in the 512-ppd JP2. It does not qualify native 512-ppd samples, 4x4 footprint statistics, registration, or terrain accuracy.
