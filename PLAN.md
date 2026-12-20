@@ -95,9 +95,10 @@ The aggregate still compares the official 128-ppd source to the 128-ppd internal
 - Keep the harness manual-only and bounded. A successful synthetic run is software-contract evidence, not geometry, image, renderer, or product qualification.
 
 
-## Downstream artifact publication contract validation
+## Downstream artifact publication contract validation — completed 2026-12-20
 
-- Extend the existing manual-only, pinned-SHA sparse-checkout harness by two explicit private-source paths: `moonhues_artifacts.py` and `tests/test_moonhues_artifacts.py`.
-- Keep all artifact fixtures synthetic. The public host must not receive source artwork, image inventory, EXIF, private documentation, or repository history.
-- Validation exercises local immutable blob staging/promotion and SQLite fencing/checkpoint publication on Python 3.10–3.13. It does not qualify filesystem durability on every platform, network filesystems, multi-host coordination, object storage, renderer output, or product readiness.
-- The workflow remains manual-only and requires owner dispatch with a full pinned private-source commit SHA and the configured read-only token.
+- Added `moonhues_artifacts.py` and `tests/test_moonhues_artifacts.py` to the explicit sparse-checkout allowlist through PR #15, merged at `dcabe24fa98748b6d8622e6a5e10ac5c6419e7fb`.
+- All fixtures remained synthetic. The public host received no source artwork, image inventory, EXIF, private documentation, or repository history.
+- Completed [manual run #8](https://github.com/HelaFaye/Lunar-Terrain-Core/actions/runs/50582746777) against pinned private source SHA `73143069c7276a1ae2ad0e1e98e1d57135d87bee`: Python 3.10–3.13 each passed 56 tests and the synthetic scheduler dry run.
+- This establishes synthetic software-contract evidence only. It does not qualify filesystem durability on every platform, network filesystems, multi-host coordination, object storage, renderer output, source-art rights, or product readiness.
+- Keep the workflow manual-only, pinned-SHA, read-only-token, and sparse-checkout-only.
