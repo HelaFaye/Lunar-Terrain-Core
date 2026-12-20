@@ -180,3 +180,11 @@
 - For private MoonHues PR #17, dispatch with its current exact source SHA to validate the queue failure-boundary tests.
 - For private MoonHues PR #5, dispatch with its current exact source SHA to validate the queue plus synthetic pan-geometry tests.
 - The workflow remains manual-only; this public repository stores workflow configuration and validation notes, while private source is fetched transiently through the read-only token.
+
+
+## 2026-12-20 — Expanded synthetic geometry validation surface
+
+- Extended the pinned-source sparse allowlist to include the private MoonHues SPICE observer adapter, SLDEM2015 grid adapter, sparse ray-intersection module, and their standard-library/fake-SPICE tests.
+- The optional real-SpiceyPy smoke test remains skipped unless SpiceyPy is already present; the public workflow does not download kernels or install optional runtime packages. Fake-SPICE tests exercise only the deterministic adapter contract.
+- The workflow still checks out only explicit source files at the caller-supplied full SHA through the existing read-only token. No source imagery, SPICE kernels, DEM raster, observation ledger, manufacturing docs, or private research notes are checked out.
+- Python 3.10–3.13 matrix and restoration-queue dry run remain intact. Manual dispatch is required for each source SHA; no run is claimed for the newly added test surface yet.
