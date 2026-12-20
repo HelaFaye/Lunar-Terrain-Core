@@ -35,6 +35,16 @@
 - The first run did not decode the raster or inspect its PDS metadata. The successful result establishes acquisition and cache integrity only, not geospatial or scientific correctness.
 - A follow-up workflow change is proposed to restore the existing cache, print the PDS labels/AUX XML, inspect both JP2 headers with GDAL, and decode only an 8x8 elevation window. This avoids a second dataset download and does not publish the raster as an artifact.
 
+## SLDEM2015 metadata inspection — bounded qualification only
+
+- Follow-up run [50557636608](https://github.com/HelaFaye/Lunar-Terrain-Core/actions/runs/50557636608) restored the existing `sldem2015-global-512ppd-v1` cache; it did not download the 5.46 GB elevation product again.
+- All six cached products passed byte-count and SHA-256 checks. GDAL 3.12.2 opened both JP2 products with `JP2OpenJPEG`.
+- Elevation JP2: 184,320 samples × 61,440 lines, Int16, lossless JPEG2000, geotransform `[-180, 1/512, 0, 60, 0, -1/512]`. PDS label declares 512 ppd, simple cylindrical projection, DE421 Mean Earth / Polar Axis frame, east-positive longitude, ±60° latitude, 1-based pixel centres, spherical 1,737,400 m reference radius, scale 0.5 m, offset 1,737,400 m.
+- Elevation AUX XML declares no-data `-32768`, scale `0.5`, offset `0`. Use the PDS radius conversion `radius_m = raw * 0.5 + 1,737,400`; GDAL does not expose the PDS radius offset in its reported band metadata. The first decoded 8×8 corner window succeeded; first raw sample is 2744 at (−179.9990234375°, +59.9990234375°).
+- Quality JP2: 360 × 120 Byte, 1 ppd, with GDAL geotransform `[-180, 1, 0, 60, 0, -1]`. Its PDS label describes RMS vertical residual and higher values as lower quality, but declares a −360° to 0° longitude range while GDAL reports −180° to +180°. Treat quality-map longitude registration/alignment as unresolved; do not use it as a pixel-aligned DEM mask.
+- The workflow established cache integrity, header interpretation, and bounded decoding only. No full-raster decode, independent control-point validation, quality-map registration, or real terrain intersection has been performed.
+- A follow-up branch adds deterministic metadata/sample assertions and rejects the inspected elevation no-data sentinel before radial conversion. It has not yet passed CI or been merged.
+
 ## Preliminary reduced-cache assessment
 
 - The official archive index lists a global 128-ppd JP2 at 495,358,026 bytes and its label and auxiliary XML; the global 256-ppd JP2 is 1,664,615,694 bytes. The global 512-ppd JP2 is 5,463,941,625 bytes.

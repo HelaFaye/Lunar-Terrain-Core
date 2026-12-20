@@ -176,12 +176,54 @@ jobs:
               if not info.get("size") or not info.get("bands"):
                   raise SystemExit(f"{name} JP2 did not expose raster dimensions and bands")
 
+          dem = json.loads(Path("/tmp/sldem-dem-gdalinfo.json").read_text(encoding="utf-8"))
+          quality = json.loads(Path("/tmp/sldem-quality-gdalinfo.json").read_text(encoding="utf-8"))
+          assert dem["driverShortName"] == "JP2OpenJPEG"
+          assert dem["size"] == [184320, 61440]
+          assert dem["bands"][0]["type"] == "Int16"
+          expected_dem_transform = [-180.0, 1.0 / 512.0, 0.0, 60.0, 0.0, -1.0 / 512.0]
+          assert all(abs(a - b) < 1e-12 for a, b in zip(dem["geoTransform"], expected_dem_transform))
+          assert quality["driverShortName"] == "JP2OpenJPEG"
+          assert quality["size"] == [360, 120]
+          assert quality["bands"][0]["type"] == "Byte"
+          assert quality["geoTransform"] == [-180.0, 1.0, 0.0, 60.0, 0.0, -1.0]
+
+          directory = Path("data/sldem2015-global-512ppd")
+          dem_label = (directory / "SLDEM2015_512_60S_60N_000_360_JP2.LBL").read_text(encoding="utf-8")
+          dem_aux = (directory / "SLDEM2015_512_60S_60N_000_360_AUX.XML").read_text(encoding="utf-8")
+          quality_label = (directory / "SLDEM2015_DATA_QUALITY_JP2.LBL").read_text(encoding="utf-8")
+          import re
+          dem_declarations = (
+              r"MAP_RESOLUTION\s*=\s*512 <pix/deg>",
+              r"LINE_LAST_PIXEL\s*=\s*61440",
+              r"SAMPLE_LAST_PIXEL\s*=\s*184320",
+              r"SCALING_FACTOR\s*=\s*0\.5",
+              r"OFFSET\s*=\s*1737400\.",
+              r'COORDINATE_SYSTEM_NAME\s*=\s*"MEAN EARTH/POLAR AXIS OF DE421"',
+          )
+          for declaration in dem_declarations:
+              assert re.search(declaration, dem_label), f"missing DEM PDS declaration: {declaration}"
+          assert "<NoDataValue>-3.27680000000000E+04</NoDataValue>" in dem_aux
+          assert re.search(r"MAP_RESOLUTION\s*=\s*1 <pix/deg>", quality_label)
+          assert "Each pixel is the RMS vertical residual" in quality_label
+          assert "Higher pixel values" in quality_label
+          assert re.search(r"WESTERNMOST_LONGITUDE\s*=\s*-360", quality_label)
+          assert re.search(r"EASTERNMOST_LONGITUDE\s*=\s*0", quality_label)
+          print("PDS/GDAL metadata assertions passed; quality-map longitude convention remains flagged for independent reconciliation.")
+
           import subprocess
           dem = "data/sldem2015-global-512ppd/SLDEM2015_512_60S_60N_000_360.JP2"
           sample = subprocess.run(
               ["gdal_translate", "-q", "-of", "XYZ", "-srcwin", "0", "0", "8", "8", dem, "/vsistdout/"],
               check=True, capture_output=True, text=True,
           )
+          records = [tuple(float(value) for value in line.split()) for line in sample.stdout.splitlines()]
+          assert len(records) == 64, f"expected 64 decoded DEM samples, got {len(records)}"
+          first_x, first_y, first_raw = records[0]
+          assert abs(first_x - (-180.0 + 0.5 / 512.0)) < 1e-12
+          assert abs(first_y - (60.0 - 0.5 / 512.0)) < 1e-12
+          assert first_raw == 2744.0, f"unexpected first raw sample: {first_raw}"
+          assert all(value != -32768.0 for _, _, value in records), "corner window unexpectedly contains no-data"
           print("===== elevation 8x8 decoded corner sample (first 8 records) =====")
           print("\n".join(sample.stdout.splitlines()[:8]))
           PY
