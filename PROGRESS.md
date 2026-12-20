@@ -188,3 +188,11 @@
 - The optional real-SpiceyPy smoke test remains skipped unless SpiceyPy is already present; the public workflow does not download kernels or install optional runtime packages. Fake-SPICE tests exercise only the deterministic adapter contract.
 - The workflow still checks out only explicit source files at the caller-supplied full SHA through the existing read-only token. No source imagery, SPICE kernels, DEM raster, observation ledger, manufacturing docs, or private research notes are checked out.
 - Python 3.10–3.13 matrix and restoration-queue dry run remain intact. Manual dispatch is required for each source SHA; no run is claimed for the newly added test surface yet.
+
+
+## 2026-12-20 — Full synthetic geometry validation surface merged
+
+- Public workflow-host PR #18 merged at `7351ea9e64cfd4c801cfd0c05a41c87fe9ac3083`.
+- The pinned-source allowlist now covers the private queue modules/tests, pan geometry, SPICE observer adapter, SLDEM2015 grid adapter, and sparse ray-intersection module/tests.
+- Only workflow configuration and validation notes are stored here. Source code is fetched transiently from the private repository at the caller-supplied SHA with the existing read-only token; no source imagery, SPICE kernels, DEM rasters, observation ledger, or manufacturing documentation is included.
+- The matrix remains Python 3.10–3.13 and retains the synthetic queue dry run. Manual dispatch remains pending; no test result is claimed for the expanded source surface.
