@@ -43,14 +43,14 @@
 - The run restored the 512-ppd cache; acquisition was skipped. All six byte-count and SHA-256 checks passed. GDAL 3.12.2 opened both JP2 products. DEM driver/dimensions/type/geotransform, quality driver/dimensions/type/geotransform, PDS declarations, AUX no-data declaration, and the 64-record 8x8 sample assertions all passed.
 - This establishes cache integrity, metadata assertions, and a bounded decode only. No full-raster decode, independent control-point validation, quality-map registration, or real terrain intersection has been performed.
 
-## Reduced 128-ppd cache workflow — merged, first acquisition pending
+## Reduced 128-ppd cache workflow — acquired, inspected, and cached
 
 - PR #5, [Add isolated reduced 128-ppd SLDEM2015 cache](https://github.com/HelaFaye/Lunar-Terrain-Core/pull/5), merged to `main` as `3a3fa02368bc7db722ecea57b69ac57a5c7055f7`.
 - The PR test run [50558631346](https://github.com/HelaFaye/Lunar-Terrain-Core/actions/runs/50558631346) passed all five jobs: Python 3.10, 3.11, 3.12, 3.13, and optional SpiceyPy.
 - The workflow `.github/workflows/sldem2015-reduced.yml` uses only the official 128-ppd elevation JP2, PDS label, and AUX XML; it excludes the quality raster because its longitude registration remains unresolved.
 - Initial immutable cache key: `sldem2015-global-128ppd-v1`; revised key proposed as `sldem2015-global-128ppd-v2` to avoid racing the initial in-flight run. Cache path: `data/sldem2015-global-128ppd/`. Cache miss acquisition checks expected sizes, computes SHA-256 values, and records a manifest. Cache restores recheck sizes and hashes.
 - Bounded inspection checks the expected 46,080 × 15,360 Int16 JP2 and 128-ppd geotransform, prints the PDS/AUX metadata, and decodes only an 8x8 sample.
-- Manual run [50558812604](https://github.com/HelaFaye/Lunar-Terrain-Core/actions/runs/50558812604) was dispatched on `main` at `ecc16b7222de2193dc847c2e1afc31ae5a78da5c`. At the seven-minute decision point it remained in the download step; verification, GDAL inspection, and cache save had not started. The GitHub job-log endpoint returned `BlobNotFound` on repeated attempts, preventing diagnosis of transfer progress or retry state. Do not classify this run as successful or failed until GitHub reports a terminal result.
+- Initial manual run [50558812604](https://github.com/HelaFaye/Lunar-Terrain-Core/actions/runs/50558812604) was ultimately cancelled while still downloading; it did not reach integrity or inspection gates.
 - PR #6, [Bound reduced SLDEM2015 download retries and timeouts](https://github.com/HelaFaye/Lunar-Terrain-Core/pull/6), merged to `main` as `6948caecf1e3991e5365f0853fecd40af4e8d7eb`. Its five CI jobs all passed in run [50559626191](https://github.com/HelaFaye/Lunar-Terrain-Core/actions/runs/50559626191): Python 3.10, 3.11, 3.12, 3.13, and optional SpiceyPy.
 - The merged download implementation applies a 20-second connection timeout, 120-second per-attempt transfer timeout, low-speed abort below 64 KiB/s for 30 seconds, two retries with a bounded retry window, visible per-file progress, `.part` staging, expected-size verification, and atomic rename. The cache key is now `sldem2015-global-128ppd-v2`. These controls bound stalls and prevent an incomplete transfer from being mistaken for a completed product.
 - The workflow's assertions do not establish PDS scaling/no-data correctness or qualify terrain intersections. Compare the 128-ppd label/AUX semantics with the inspected 512-ppd product before using it in geometry fixtures.
@@ -58,16 +58,15 @@
 ## Evidence boundaries
 
 - No real SPICE kernel set has been downloaded, hashed, or executed.
-- SLDEM2015 source files have passed byte-size/hash checks. The 512-ppd product has passed metadata assertions and a bounded sample decode; the 128-ppd product remains uninspected.
+- SLDEM2015 512- and 128-ppd source bundles have passed byte-size/hash checks, metadata assertions, and bounded sample decodes. No full-raster decode, independent control-point validation, quality-mask registration, or real terrain intersection has been performed.
 - No full-raster decode, independent control-point validation, quality-mask registration, raster interpolation, or real terrain intersection has been performed.
 - Passing synthetic CI validates synthetic fixtures and one SpiceyPy coordinate-conversion contract only; it is not scientific registration or real-terrain qualification.
 - No source photograph, EXIF, image registration, camera pose fit, or real-data ray intersection has been performed.
 
 ## Remaining gates
 
-1. Manually dispatch the merged hardened 128-ppd workflow on `main` and review its PDS/JP2/AUX output.
-2. Compare 128-ppd scaling and no-data semantics with 512 ppd before sharing raster fixtures.
-3. Verify decoder scaling behavior and invalid/no-data masks.
+1. Complete representative cross-resolution source-value comparisons using bounded windows from both cached rasters.
+2. Verify decoder scaling behavior and invalid/no-data masks.
 4. Execute against a verified local SPICE kernel set and record hashes/coverage.
 5. Validate frame transforms and camera pose against independent reference cases.
 6. Implement uncertainty propagation and a production full-frame traversal only when justified.
