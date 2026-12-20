@@ -16,15 +16,17 @@ Products:
 - `SLDEM2015_DATA_QUALITY_JP2.LBL` — 4,604 bytes.
 - `SLDEM2015_DATA_QUALITY_AUX.XML` — 1,292 bytes.
 
-## Acquisition
+## Acquisition and verification
 
 Run the **SLDEM2015 dataset acquisition** workflow manually on the `main` branch. It is intentionally not triggered by pushes or pull requests. The job downloads the products only when its exact cache key is absent, validates published archive byte counts, computes SHA-256 hashes, and writes `manifest.json` and `SHA256SUMS`.
+
+The first acquisition completed successfully in run [50556954115](https://github.com/HelaFaye/Lunar-Terrain-Core/actions/runs/50556954115). All six byte-count checks and SHA-256 checks passed, the manifest parsed, and the cache action saved the dataset under the key below. The global elevation JP2 SHA-256 is `1ee8581276c8554b636874c0b9f8b3fe2e2971ce75a85bdd5d8f62b89c5219fb`.
 
 Cache key:
 
 `sldem2015-global-512ppd-v1`
 
-A future workflow can restore the same cache key and path using the pinned `actions/cache` action. The dataset directory is `data/sldem2015-global-512ppd/` and is git-ignored so the raster is never committed to source control.
+A follow-up manual run restores this same key and path. The dataset directory is `data/sldem2015-global-512ppd/` and is git-ignored so the raster is never committed to source control. The follow-up inspection step uses GDAL to read JP2 headers and decode only a bounded 8x8 elevation window; it does not materialize the full raster in memory or upload the dataset as a workflow artifact.
 
 ## Reduced-cache candidate for routine CI
 
@@ -42,7 +44,7 @@ Preliminary profile design:
 2. **Quality-mask CI:** add the global data-quality raster and its metadata only when a job tests those semantics. Verify its label and spatial correspondence before treating it as a mask.
 3. **High-resolution CI:** retain the full global 512-ppd product for explicit qualification. For a geographically bounded test, evaluate one official 512-ppd tile and its corresponding label/XML rather than restoring the global mosaic.
 
-The reduced profiles are candidates only. No reduced cache has been created, and no routine CI job currently consumes one. Before implementation, inspect the acquired PDS labels, verify dimensions/projection/scaling, and decide which tests actually require the quality product. Use distinct immutable cache keys for distinct source bundles; avoid generating downsampled files until their interpolation and provenance semantics are separately validated.
+The reduced profiles are candidates only. No reduced cache has been created, and no routine CI job currently consumes one. Before implementation, inspect the acquired PDS labels, verify dimensions/projection/scaling, and decide which tests actually require the quality product. Use distinct immutable cache keys for distinct source bundles; avoid generating downsampled files until their scientific semantics and reproducibility are tested.
 
 ## Integrity and retention limitations
 
