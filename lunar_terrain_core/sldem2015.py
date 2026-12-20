@@ -123,6 +123,44 @@ class Sldem2015GridSpec:
         )
         return line, sample
 
+    def pixel_block_in_finer_grid(
+        self,
+        line_1based: int,
+        sample_1based: int,
+        finer: "Sldem2015GridSpec",
+    ) -> tuple[int, int, int, int]:
+        """Return the inclusive finer-grid block covering one coarse pixel.
+
+        The grids must share geographic bounds and have an integer
+        resolution ratio with matching dimensions. The result is
+        (first_line, last_line, first_sample, last_sample), in 1-based
+        PDS coordinates. This establishes footprint registration only; it
+        does not assert that source elevations are block averages.
+        """
+        if not isinstance(line_1based, int) or not isinstance(sample_1based, int):
+            raise ValueError("coarse pixel indices must be integers")
+        if not self.line_first_pixel <= line_1based <= self.line_first_pixel + self.line_count - 1:
+            raise ValueError("line is outside the coarse SLDEM2015 product")
+        if not self.sample_first_pixel <= sample_1based <= self.sample_first_pixel + self.sample_count - 1:
+            raise ValueError("sample is outside the coarse SLDEM2015 product")
+        if (
+            self.minimum_latitude_deg != finer.minimum_latitude_deg
+            or self.maximum_latitude_deg != finer.maximum_latitude_deg
+            or self.westernmost_longitude_deg != finer.westernmost_longitude_deg
+            or self.easternmost_longitude_deg != finer.easternmost_longitude_deg
+        ):
+            raise ValueError("coarse and fine grids must have identical geographic bounds")
+        ratio = finer.map_resolution_px_per_degree / self.map_resolution_px_per_degree
+        if not math.isfinite(ratio) or ratio < 1 or not ratio.is_integer():
+            raise ValueError("fine-grid resolution must be an integer multiple of coarse resolution")
+        ratio = int(ratio)
+        if finer.line_count != self.line_count * ratio or finer.sample_count != self.sample_count * ratio:
+            raise ValueError("grid dimensions do not match the declared resolution ratio")
+
+        first_line = finer.line_first_pixel + (line_1based - self.line_first_pixel) * ratio
+        first_sample = finer.sample_first_pixel + (sample_1based - self.sample_first_pixel) * ratio
+        return first_line, first_line + ratio - 1, first_sample, first_sample + ratio - 1
+
     def raw_sample_to_radius_m(self, raw_sample: float) -> float:
         """Apply PDS3 raw*scale+offset; caller must mask no-data/invalid codes first."""
         _finite(raw_sample, "raw sample")
@@ -166,6 +204,14 @@ class Sldem2015GridSpec:
             radius_km * math.sin(latitude),
         )
 
+
+SLDEM2015_128 = Sldem2015GridSpec(
+    line_count=15360,
+    sample_count=46080,
+    line_projection_offset=7679.5,
+    sample_projection_offset=23039.5,
+    map_resolution_px_per_degree=128.0,
+)
 
 SLDEM2015_512 = Sldem2015GridSpec()
 
