@@ -11,17 +11,18 @@ Maintain a small, reusable lunar observer/camera/terrain geometry core, independ
 - Camera projection, SPICE observer geometry, SLDEM2015 grid/radius mapping, and sparse ray reference implementation added.
 - Synthetic tests and least-privilege, SHA-pinned CI added; all five jobs in the corrected CI run passed.
 - Stable closest-approach / impact-parameter sphere intersections implemented in camera and SLDEM ray paths, with distant-observer regression tests.
-- Isolated, manual SLDEM2015 global 512-ppd acquisition workflow merged; acquisition has not yet been run.
+- Isolated, manual SLDEM2015 global 512-ppd acquisition completed successfully; all six source products passed byte-count and SHA-256 checks, and the cache was saved.
 
 ## Qualification backlog
 
 1. Independently review provenance, licensing, and privacy before a release/tag.
-2. Dispatch the SLDEM2015 acquisition workflow on `main`; verify the products and retain the versioned cache.
-3. Inspect the downloaded PDS raster and verify decoder scaling behavior.
-4. Implement and test PDS no-data/quality masks and raster interpolation.
-5. Execute a verified SPICE kernel set and record file hashes and frame/time coverage.
-6. Validate frame transformations and camera pose against independent reference cases.
-7. Develop uncertainty propagation and full-frame acceleration only when justified.
+2. Rerun the manual dataset workflow on `main` to restore the saved cache and inspect PDS labels, auxiliary XML, JP2 headers, and a bounded decoded elevation window.
+3. Reconcile PDS label dimensions, projection, coordinate conventions, scaling, and no-data declarations with GDAL's JP2 interpretation.
+4. Inspect the official 128-ppd product labels and determine the minimum reduced cache set for routine real-raster CI.
+5. Implement and test PDS no-data/quality masks and raster interpolation.
+6. Execute a verified SPICE kernel set and record file hashes and frame/time coverage.
+7. Validate frame transformations and camera pose against independent reference cases.
+8. Develop uncertainty propagation and full-frame acceleration only when justified.
 
 ## Reduced-data CI candidate
 
