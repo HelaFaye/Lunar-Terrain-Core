@@ -84,7 +84,7 @@ class Sldem2015GridTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "integer multiple"):
             SLDEM2015_128.pixel_block_in_finer_grid(1, 1, Sldem2015GridSpec(
                 line_count=10000, sample_count=30000,
-                map_resolution_px_per_degree=256.0,
+                map_resolution_px_per_degree=300.0,
             ))
 
     def test_raw_sample_scaling_and_reference_radius(self):
