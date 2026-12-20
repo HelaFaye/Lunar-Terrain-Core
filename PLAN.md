@@ -102,3 +102,13 @@ The aggregate still compares the official 128-ppd source to the 128-ppd internal
 - Completed [manual run #8](https://github.com/HelaFaye/Lunar-Terrain-Core/actions/runs/50582746777) against pinned private source SHA `73143069c7276a1ae2ad0e1e98e1d57135d87bee`: Python 3.10–3.13 each passed 56 tests and the synthetic scheduler dry run.
 - This establishes synthetic software-contract evidence only. It does not qualify filesystem durability on every platform, network filesystems, multi-host coordination, object storage, renderer output, source-art rights, or product readiness.
 - Keep the workflow manual-only, pinned-SHA, read-only-token, and sparse-checkout-only.
+
+## Downstream orphan reconciliation contract validation — completed 2026-12-20
+
+- The existing manual-only sparse-checkout workflow validated MoonHues' grace-aged orphan reconciliation implementation and its synthetic tests in [run #9](https://github.com/HelaFaye/Lunar-Terrain-Core/actions/runs/50583251926).
+- Exact pinned MoonHues source SHA: `99dde22d88f46c2a931e78050fdacb026a1601f6`.
+- Python 3.10, 3.11, 3.12, and 3.13 each passed all 62 standard-library tests and the synthetic scheduler dry run.
+- The run checked out only the explicitly allowlisted modules, tests, and synthetic fixture from the private source repository using the configured read-only credentials. No private documentation, source artwork, image inventory, EXIF, or repository history was copied into this host.
+- This is synthetic software-contract evidence for the single-host SQLite/local-filesystem prototype. It does not qualify hostile-local-user security, multi-host coordination, network filesystems, universal power-loss durability, object storage, renderer output, artwork rights, cosmetic safety, regulatory compliance, or production readiness.
+- The tested source SHA remains the implementation/test baseline. The current MoonHues PR #15 head is seven commits ahead, and GitHub comparison confirms those intervening commits are documentation-only.
+- Keep the workflow manual-only, pinned-SHA, read-only-token, and sparse-checkout-only. Re-run when any allowlisted implementation, test, or fixture changes.
