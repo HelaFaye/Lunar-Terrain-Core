@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   acquire-global-512ppd:
-    name: Acquire and cache global 512-ppd SLDEM2015
+    name: Acquire and inspect global 512-ppd SLDEM2015
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 180
@@ -130,3 +130,58 @@ jobs:
           sha256sum --check SHA256SUMS
           python -m json.tool manifest.json >/dev/null
           cat manifest.json
+
+      - name: Install bounded JP2 inspection tools
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y gdal-bin
+
+      - name: Inspect PDS metadata and JP2 headers
+        shell: bash
+        run: |
+          set -euo pipefail
+          dataset_dir="data/sldem2015-global-512ppd"
+          for metadata in \
+            "$dataset_dir/SLDEM2015_512_60S_60N_000_360_JP2.LBL" \
+            "$dataset_dir/SLDEM2015_512_60S_60N_000_360_AUX.XML" \
+            "$dataset_dir/SLDEM2015_DATA_QUALITY_JP2.LBL" \
+            "$dataset_dir/SLDEM2015_DATA_QUALITY_AUX.XML"; do
+            echo "===== $metadata ====="
+            cat "$metadata"
+          done
+
+          gdalinfo --version
+          gdalinfo -json "$dataset_dir/SLDEM2015_512_60S_60N_000_360.JP2" > /tmp/sldem-dem-gdalinfo.json
+          gdalinfo -json "$dataset_dir/SLDEM2015_DATA_QUALITY.JP2" > /tmp/sldem-quality-gdalinfo.json
+
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          for name, path in (
+              ("elevation", Path("/tmp/sldem-dem-gdalinfo.json")),
+              ("quality", Path("/tmp/sldem-quality-gdalinfo.json")),
+          ):
+              info = json.loads(path.read_text(encoding="utf-8"))
+              print(f"===== {name} JP2 header =====")
+              print(json.dumps({
+                  "driver": info.get("driverShortName"),
+                  "size": info.get("size"),
+                  "coordinateSystem": info.get("coordinateSystem"),
+                  "geoTransform": info.get("geoTransform"),
+                  "metadata": info.get("metadata"),
+                  "bands": info.get("bands"),
+              }, indent=2))
+              if not info.get("size") or not info.get("bands"):
+                  raise SystemExit(f"{name} JP2 did not expose raster dimensions and bands")
+
+          import subprocess
+          dem = "data/sldem2015-global-512ppd/SLDEM2015_512_60S_60N_000_360.JP2"
+          sample = subprocess.run(
+              ["gdal_translate", "-q", "-of", "XYZ", "-srcwin", "0", "0", "8", "8", dem, "/vsistdout/"],
+              check=True, capture_output=True, text=True,
+          )
+          print("===== elevation 8x8 decoded corner sample (first 8 records) =====")
+          print("\n".join(sample.stdout.splitlines()[:8]))
+          PY
