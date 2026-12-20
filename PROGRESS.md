@@ -71,3 +71,12 @@
 5. Validate frame transforms and camera pose against independent reference cases.
 6. Implement uncertainty propagation and a production full-frame traversal only when justified.
 7. Independently review the public tree's provenance, licensing, and privacy boundary before creating a release/tag.
+
+
+## Cross-resolution registration implementation — pending CI review
+
+- Added the inspected 128-ppd grid specification alongside the existing 512-ppd specification, using the PDS-declared dimensions and projection offsets.
+- Added `pixel_block_in_finer_grid()`, which validates shared geographic bounds, integer resolution ratio, and dimensions before mapping one coarse pixel to its inclusive fine-grid block.
+- Added synthetic tests for the 4×4 footprint mapping at corners and an interior point, matching pixel-centre geometry, shared physical radius encoding, and incompatible grid rejection.
+- Hardened the 128-ppd manual workflow to assert the PDS scale, radius offset, no-data sentinel, projection offsets, dimensions, and DE421 ME frame. These assertions supplement the already successful acquisition run; they will execute on the next manual dispatch.
+- This change does not assert that a coarse source elevation equals the mean of its 16 fine source elevations. Actual source-value comparison using bounded windows from both caches remains the next qualification task.
