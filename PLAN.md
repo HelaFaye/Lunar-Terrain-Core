@@ -52,3 +52,12 @@ The manual workflow `.github/workflows/sldem2015-cross-resolution.yml` uses the 
 
 
 The first manual dispatch, [50561247781](https://github.com/HelaFaye/Lunar-Terrain-Core/actions/runs/50561247781), found both cache keys but failed because `lookup-only: true` checked availability without restoring files. PR #9 corrected this with `actions/cache/restore`; both bundles then restored and passed integrity checks in run [50561429218](https://github.com/HelaFaye/Lunar-Terrain-Core/actions/runs/50561429218). That run timed out during its first native-resolution `gdal_translate` read. GDAL metadata showed a 30,720×30,720 block on the 512-ppd base band, making a tiny window read expensive with this JP2OpenJPEG layout. The current PR revises the comparison to use the 512-ppd codestream's internal 128-ppd overview, which shares dimensions with the official 128-ppd product.
+
+
+## Resumable processing and multi-engine reconstruction
+
+- Added [docs/MULTI_ENGINE_RECONSTRUCTION.md](docs/MULTI_ENGINE_RECONSTRUCTION.md) as an architecture plan for deterministic resumable raster processing, neutral DEM-to-mesh geometry, and optional Blender, Unreal Engine, Unity, and Godot adapters.
+- The plan treats the 48-image colour sequence as non-chronological and non-calibrated. Image-specific evidence and fitted parameters must remain in a separate controlled ledger, not this public core repository.
+- Engine adapters share neutral geometry and a versioned scientific manifest. Double-precision body-fixed coordinates remain authoritative; adapters convert explicitly to local engine coordinates.
+- Implementation order: resumable raster windows/tiles; validated small-region mesh; Blender reference adapter; Unity/Godot/Unreal adapters; shared LOD; independently tested atmospheric/colour model; evidence-backed image reconstruction.
+- This is planning documentation only. No engine adapter, atmospheric simulation, 48-image reconstruction, or resumable tile processor is implemented by this documentation change.

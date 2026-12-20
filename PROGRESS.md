@@ -102,3 +102,14 @@
 - This is a decoder/block-layout performance issue, not a cache-integrity issue. The native 512-ppd window workflow is not considered validated.
 - Revised approach: open each JP2 once using GDAL Python bindings, compare the 128-ppd source with the 128-ppd internal overview of the 512-ppd JP2 on their common grid, and emit per-window progress. This intentionally changes the measurement: it no longer claims to compare native 512-ppd samples or 4×4 fine-pixel means.
 - The revised workflow is a manual diagnostic. It still requires a successful main-branch dispatch before any comparison results can be reported.
+
+
+## 2026-12-19 — PR #10 merged and multi-engine plan drafted
+
+- PR #10, “Compare SLDEM2015 sources through shared 128ppd overview”, passed all five CI jobs on head commit `e0471c3e95a5631faf63c590c9e3063ff82b4dc2` (run [50568489849](https://github.com/HelaFaye/Lunar-Terrain-Core/actions/runs/50568489849)).
+- PR #10 was squash-merged to `main` as `188e926cb19726fb2d8487ac225a95247864be3d`.
+- The manual main-only comparison still requires a user dispatch. Its intended comparison is the official 128-ppd source against the 128-ppd internal overview in the 512-ppd JP2; it is not a native 512-ppd comparison or terrain-accuracy validation.
+- Added `docs/MULTI_ENGINE_RECONSTRUCTION.md` on branch `docs/multi-engine-reconstruction-plan`. It defines a neutral geometry/manifest contract, resumability and atomic tile checkpoints, and staged Blender, Unreal Engine, Unity, and Godot adapter plans.
+- The plan distinguishes measured DEM geometry from procedural detail, astronomical illumination from terrestrial atmospheric transmission, and render pixel count from terrain resolution/accuracy.
+- The 48-image composition is colour-ordered rather than chronological and is not a calibrated photometric dataset. Image-specific source records, photographs, EXIF, and fitted conditions are explicitly excluded from this public core; those belong in a separately controlled reconstruction ledger.
+- No resumable processor, mesh generator, engine adapter, atmospheric solver, or image reconstruction has been implemented or qualified yet.
