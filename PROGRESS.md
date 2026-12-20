@@ -113,3 +113,13 @@
 - The plan distinguishes measured DEM geometry from procedural detail, astronomical illumination from terrestrial atmospheric transmission, and render pixel count from terrain resolution/accuracy.
 - The 48-image composition is colour-ordered rather than chronological and is not a calibrated photometric dataset. Image-specific source records, photographs, EXIF, and fitted conditions are explicitly excluded from this public core; those belong in a separately controlled reconstruction ledger.
 - No resumable processor, mesh generator, engine adapter, atmospheric solver, or image reconstruction has been implemented or qualified yet.
+
+## 2026-12-19 — resumable overview comparison implementation in review
+
+- Created branch `feat/resumable-sldem-overview-windows` from `main` at `be2b0428cfeb2c4150a1112017b74db3562bb72d`; no existing branch or working tree was reset.
+- Added `scripts/sldem2015_overview_compare.py`: deterministic per-window reads, atomic JSON checkpoint writes, source/algorithm/grid fingerprinting, and strict aggregate validation.
+- Added standard-library tests for fingerprint changes, exact five-window aggregation, missing/duplicate windows, and mixed source fingerprints.
+- Corrected the workflow wiring after review found the original workflow had not been changed by the initial PR: the workflow now restores both large source caches once, verifies their sizes/hashes/manifests, computes five windows, and uploads each completed JSON checkpoint as a distinct 14-day artifact.
+- On a same-run retry, the workflow downloads existing window artifacts and skips completed windows; it recomputes only missing windows. This avoids five independent 5.9-GB cache restores. A fresh dispatch is a new run and does not reuse prior result artifacts.
+- The aggregate validates exact five-window coverage, schema/algorithm version, common source fingerprint, finite metrics, and positive sample counts before publishing the summary.
+- CI and manual workflow behaviour remain pending. No new comparison metrics or scientific qualification are claimed by this implementation yet.

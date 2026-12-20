@@ -13,9 +13,13 @@ concurrency:
 jobs:
   compare:
     if: github.ref == 'refs/heads/main'
+    name: Compare and checkpoint five geographic windows
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
+      - name: Check out comparison implementation
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
       - name: Restore 128-ppd cache without writing
         uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
         with:
@@ -30,7 +34,7 @@ jobs:
           key: sldem2015-global-512ppd-v1
           fail-on-cache-miss: true
 
-      - name: Verify source bundle sizes and hashes
+      - name: Verify source bundle sizes, hashes, and manifests
         shell: bash
         run: |
           set -euo pipefail
@@ -51,108 +55,137 @@ jobs:
             python -m json.tool manifest.json >/dev/null
           )
 
+      - name: Calculate verified source fingerprints
+        id: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          coarse="$(sha256sum data/sldem2015-global-128ppd/SLDEM2015_128_60S_60N_000_360.JP2 | cut -d ' ' -f 1)"
+          fine="$(sha256sum data/sldem2015-global-512ppd/SLDEM2015_512_60S_60N_000_360.JP2 | cut -d ' ' -f 1)"
+          echo "source_128=$coarse" >> "$GITHUB_OUTPUT"
+          echo "source_512=$fine" >> "$GITHUB_OUTPUT"
+
       - name: Install GDAL Python bindings
         run: |
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y python3-gdal
 
-      - name: Compare five bounded, geographically distributed windows
-        shell: bash
+      - name: Restore completed checkpoints from this workflow run
+        if: github.run_attempt > 1
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: sldem-window-*
+          path: results
+          merge-multiple: true
+
+      - name: Compare equator_0E window
+        id: compare_equator_0E
+        if: hashFiles('results/equator_0E.json') == ''
         run: |
-          set -euo pipefail
-          /usr/bin/python3 - <<'PY'
-          import math, os, statistics
-          import numpy as np
-          from osgeo import gdal
+          /usr/bin/python3 scripts/sldem2015_overview_compare.py window \
+            --site equator_0E \
+            --coarse data/sldem2015-global-128ppd/SLDEM2015_128_60S_60N_000_360.JP2 \
+            --fine data/sldem2015-global-512ppd/SLDEM2015_512_60S_60N_000_360.JP2 \
+            --source-128-sha256 "${{ steps.source.outputs.source_128 }}" \
+            --source-512-sha256 "${{ steps.source.outputs.source_512 }}" \
+            --output results/equator_0E.json
 
-          gdal.UseExceptions()
-          gdal.SetConfigOption("GDAL_CACHEMAX", "256")
-          coarse_path = "data/sldem2015-global-128ppd/SLDEM2015_128_60S_60N_000_360.JP2"
-          fine_path = "data/sldem2015-global-512ppd/SLDEM2015_512_60S_60N_000_360.JP2"
-          sites = [
-              ("equator_0E", 0.0, 0.0),
-              ("north_30_45E", 30.0, 45.0),
-              ("south_30_90W", -30.0, -90.0),
-              ("north_55_120E", 55.0, 120.0),
-              ("south_55_170E", -55.0, 170.0),
-          ]
-          size, nodata = 16, -32768
+      - name: Upload equator_0E checkpoint
+        if: steps.compare_equator_0E.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sldem-window-equator_0E
+          path: results/equator_0E.json
+          if-no-files-found: error
+          retention-days: 14
 
-          coarse_ds = gdal.OpenEx(coarse_path, gdal.OF_RASTER, allowed_drivers=["JP2OpenJPEG"])
-          fine_ds = gdal.OpenEx(fine_path, gdal.OF_RASTER, allowed_drivers=["JP2OpenJPEG"])
-          if coarse_ds is None or fine_ds is None:
-              raise RuntimeError("Could not open both JP2 datasets with JP2OpenJPEG")
-          coarse_band = coarse_ds.GetRasterBand(1)
-          fine_band = fine_ds.GetRasterBand(1)
-          fine_overview = fine_band.GetOverview(1)
-          if fine_overview is None:
-              raise RuntimeError("512-ppd JP2 lacks the expected 128-ppd internal overview")
-          expected = (46080, 15360)
-          if (coarse_ds.RasterXSize, coarse_ds.RasterYSize) != expected:
-              raise RuntimeError("128-ppd source dimensions differ from expected grid")
-          if (fine_overview.XSize, fine_overview.YSize) != expected:
-              raise RuntimeError("512-ppd 128-ppd overview dimensions differ from coarse grid")
-          if coarse_band.DataType != gdal.GDT_Int16 or fine_overview.DataType != gdal.GDT_Int16:
-              raise RuntimeError("Expected raw Int16 samples from both datasets")
-          print(f"128-ppd source block size: {coarse_band.GetBlockSize()}", flush=True)
-          print(f"512-ppd internal 128-ppd overview block size: {fine_overview.GetBlockSize()}", flush=True)
-          print("Comparing 128-ppd source with 512-ppd codestream's 128-ppd overview; not native 512-ppd pixels.", flush=True)
+      - name: Compare north_30_45E window
+        id: compare_north_30_45E
+        if: hashFiles('results/north_30_45E.json') == ''
+        run: |
+          /usr/bin/python3 scripts/sldem2015_overview_compare.py window \
+            --site north_30_45E \
+            --coarse data/sldem2015-global-128ppd/SLDEM2015_128_60S_60N_000_360.JP2 \
+            --fine data/sldem2015-global-512ppd/SLDEM2015_512_60S_60N_000_360.JP2 \
+            --source-128-sha256 "${{ steps.source.outputs.source_128 }}" \
+            --source-512-sha256 "${{ steps.source.outputs.source_512 }}" \
+            --output results/north_30_45E.json
 
-          def read_window(band, x, y, w, h, label):
-              values = band.ReadAsArray(x, y, w, h)
-              if values is None or values.shape != (h, w):
-                  raise RuntimeError(f"{label}: expected {w*h} samples, got no/incorrect array")
-              if values.dtype != np.int16:
-                  raise RuntimeError(f"{label}: expected raw Int16, got {values.dtype}")
-              if not np.isfinite(values).all():
-                  raise RuntimeError(f"{label}: non-finite sample")
-              return values
+      - name: Upload north_30_45E checkpoint
+        if: steps.compare_north_30_45E.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sldem-window-north_30_45E
+          path: results/north_30_45E.json
+          if-no-files-found: error
+          retention-days: 14
 
-          def p95(values):
-              ordered = sorted(values)
-              return ordered[math.ceil(.95 * len(ordered)) - 1]
+      - name: Compare south_30_90W window
+        id: compare_south_30_90W
+        if: hashFiles('results/south_30_90W.json') == ''
+        run: |
+          /usr/bin/python3 scripts/sldem2015_overview_compare.py window \
+            --site south_30_90W \
+            --coarse data/sldem2015-global-128ppd/SLDEM2015_128_60S_60N_000_360.JP2 \
+            --fine data/sldem2015-global-512ppd/SLDEM2015_512_60S_60N_000_360.JP2 \
+            --source-128-sha256 "${{ steps.source.outputs.source_128 }}" \
+            --source-512-sha256 "${{ steps.source.outputs.source_512 }}" \
+            --output results/south_30_90W.json
 
-          rows = []
-          for name, lat, lon in sites:
-              line = math.floor(1 + 7679.5 - lat * 128 + .5)
-              sample = math.floor(1 + 23039.5 + lon * 128 + .5)
-              x, y = sample - 1 - size // 2, line - 1 - size // 2
-              if x < 0 or y < 0 or x + size > expected[0] or y + size > expected[1]:
-                  raise RuntimeError(f"{name}: comparison window outside 128-ppd raster")
-              print(f"Reading {name}: 16x16 at ({x},{y})", flush=True)
-              coarse = read_window(coarse_band, x, y, size, size, f"{name} coarse")
-              fine = read_window(fine_overview, x, y, size, size, f"{name} fine overview")
-              valid = (coarse != nodata) & (fine != nodata)
-              count = int(valid.sum())
-              if not count:
-                  raise RuntimeError(f"{name}: no overlapping valid samples")
-              differences = (coarse[valid].astype(np.float64) - fine[valid].astype(np.float64)) * 0.5
-              absolute = np.abs(differences)
-              rows.append({
-                  "site": name, "valid": count,
-                  "coarse_no_data": int((coarse == nodata).sum()),
-                  "fine_no_data": int((fine == nodata).sum()),
-                  "bias": float(differences.mean()),
-                  "mae": float(absolute.mean()),
-                  "rmse": float(np.sqrt(np.mean(differences * differences))),
-                  "p95": p95(absolute.tolist()),
-                  "maximum": float(absolute.max()),
-              })
-              print(f"Finished {name}: {count} valid paired samples", flush=True)
+      - name: Upload south_30_90W checkpoint
+        if: steps.compare_south_30_90W.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sldem-window-south_30_90W
+          path: results/south_30_90W.json
+          if-no-files-found: error
+          retention-days: 14
 
-          print("Method: 128-ppd source versus 128-ppd internal overview of the 512-ppd JP2.")
-          print("Differences use the common PDS scale 0.5 m/raw unit; -32768 no-data is excluded.")
-          print("| Window | Valid | Bias m | MAE m | RMSE m | P95 abs m | Max abs m |")
-          print("|---|---:|---:|---:|---:|---:|---:|")
-          for r in rows:
-              print(f"| {r['site']} | {r['valid']} | {r['bias']:.3f} | {r['mae']:.3f} | {r['rmse']:.3f} | {r['p95']:.3f} | {r['maximum']:.3f} |")
-          print("")
-          print("Overview-level source differences only; not native 512-ppd 4x4 statistics, registration residuals, or terrain-accuracy validation.")
-          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
-              out.write("## SLDEM2015 bounded cross-resolution comparison\n\n")
-              out.write("Five 16x16 windows compare the 128-ppd source with the internal 128-ppd overview of the 512-ppd JP2. Raw Int16 samples; 0.5 m scale applied to differences; no-data excluded. Not native 512-ppd samples or 4x4 averaging statistics.\n\n")
-              out.write("| Window | Valid | Bias m | MAE m | RMSE m | P95 abs m | Max abs m |\n|---|---:|---:|---:|---:|---:|---:|\n")
-              for r in rows:
-                  out.write(f"| {r['site']} | {r['valid']} | {r['bias']:.3f} | {r['mae']:.3f} | {r['rmse']:.3f} | {r['p95']:.3f} | {r['maximum']:.3f} |\n")
-              out.write("\nOverview-level comparison only; no native-resolution or terrain-accuracy claim.\n")
-          PY
+      - name: Compare north_55_120E window
+        id: compare_north_55_120E
+        if: hashFiles('results/north_55_120E.json') == ''
+        run: |
+          /usr/bin/python3 scripts/sldem2015_overview_compare.py window \
+            --site north_55_120E \
+            --coarse data/sldem2015-global-128ppd/SLDEM2015_128_60S_60N_000_360.JP2 \
+            --fine data/sldem2015-global-512ppd/SLDEM2015_512_60S_60N_000_360.JP2 \
+            --source-128-sha256 "${{ steps.source.outputs.source_128 }}" \
+            --source-512-sha256 "${{ steps.source.outputs.source_512 }}" \
+            --output results/north_55_120E.json
+
+      - name: Upload north_55_120E checkpoint
+        if: steps.compare_north_55_120E.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sldem-window-north_55_120E
+          path: results/north_55_120E.json
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Compare south_55_170E window
+        id: compare_south_55_170E
+        if: hashFiles('results/south_55_170E.json') == ''
+        run: |
+          /usr/bin/python3 scripts/sldem2015_overview_compare.py window \
+            --site south_55_170E \
+            --coarse data/sldem2015-global-128ppd/SLDEM2015_128_60S_60N_000_360.JP2 \
+            --fine data/sldem2015-global-512ppd/SLDEM2015_512_60S_60N_000_360.JP2 \
+            --source-128-sha256 "${{ steps.source.outputs.source_128 }}" \
+            --source-512-sha256 "${{ steps.source.outputs.source_512 }}" \
+            --output results/south_55_170E.json
+
+      - name: Upload south_55_170E checkpoint
+        if: steps.compare_south_55_170E.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sldem-window-south_55_170E
+          path: results/south_55_170E.json
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Validate exact window coverage and publish summary
+        run: |
+          python scripts/sldem2015_overview_compare.py aggregate \
+            --results-dir results \
+            --summary "$GITHUB_STEP_SUMMARY"
