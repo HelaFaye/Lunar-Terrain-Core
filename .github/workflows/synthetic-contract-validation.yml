@@ -47,9 +47,11 @@ jobs:
             moonhues_queue.py
             moonhues_state.py
             moonhues_checkpoint.py
+            moonhues_store.py
             tests/test_moonhues_checkpoint.py
             tests/test_moonhues_queue.py
             tests/test_moonhues_state.py
+            tests/test_moonhues_store.py
             examples/restoration-queue.synthetic.json
           sparse-checkout-cone-mode: false
           persist-credentials: false
