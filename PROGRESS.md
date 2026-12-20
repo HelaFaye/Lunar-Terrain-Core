@@ -43,7 +43,8 @@
 - Elevation AUX XML declares no-data `-32768`, scale `0.5`, offset `0`. Use the PDS radius conversion `radius_m = raw * 0.5 + 1,737,400`; GDAL does not expose the PDS radius offset in its reported band metadata. The first decoded 8×8 corner window succeeded; first raw sample is 2744 at (−179.9990234375°, +59.9990234375°).
 - Quality JP2: 360 × 120 Byte, 1 ppd, with GDAL geotransform `[-180, 1, 0, 60, 0, -1]`. Its PDS label describes RMS vertical residual and higher values as lower quality, but declares a −360° to 0° longitude range while GDAL reports −180° to +180°. Treat quality-map longitude registration/alignment as unresolved; do not use it as a pixel-aligned DEM mask.
 - The workflow established cache integrity, header interpretation, and bounded decoding only. No full-raster decode, independent control-point validation, quality-map registration, or real terrain intersection has been performed.
-- A follow-up branch adds deterministic metadata/sample assertions and rejects the inspected elevation no-data sentinel before radial conversion. It has not yet passed CI or been merged.
+- PR #4 added deterministic metadata/sample assertions and rejects the inspected elevation no-data sentinel before radial conversion. All five CI jobs passed in run [50558077105](https://github.com/HelaFaye/Lunar-Terrain-Core/actions/runs/50558077105); PR #4 merged to `main` as `d379f82ded70065d6dad1f74c428a2bea0642691`.
+- The new metadata assertions have not yet run against the cached dataset. The manual workflow must be started on `main`; its previous successful run predates these assertions.
 
 ## Preliminary reduced-cache assessment
 
