@@ -15,6 +15,7 @@ class Sldem2015GridTests(unittest.TestCase):
         self.assertEqual(self.grid.spice_frame_alias, "MOON_ME")
         self.assertEqual(self.grid.reference_radius_m, 1737400.0)
         self.assertEqual(self.grid.scaling_factor_m, 0.5)
+        self.assertEqual(self.grid.no_data_value, -32768.0)
 
     def test_first_and_last_pixel_centres_are_half_pixel_inside_bounds(self):
         first = self.grid.pixel_to_selenographic(1, 1)
@@ -47,6 +48,10 @@ class Sldem2015GridTests(unittest.TestCase):
         self.assertAlmostEqual(self.grid.raw_sample_to_radius_m(-10), 1737395.0)
         self.assertAlmostEqual(self.grid.raw_sample_to_elevation_m(10), 5.0)
         self.assertAlmostEqual(self.grid.raw_sample_to_elevation_m(-10), -5.0)
+
+    def test_pds_no_data_sentinel_is_rejected_before_radius_conversion(self):
+        with self.assertRaisesRegex(ValueError, "no-data sentinel"):
+            self.grid.raw_sample_to_radius_m(-32768)
 
     def test_pixel_to_xyz_uses_explicit_latitude_type(self):
         with self.assertRaises(ValueError):
