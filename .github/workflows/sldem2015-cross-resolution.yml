@@ -60,7 +60,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python - <<'PY'
+          /usr/bin/python3 - <<'PY'
           import math, os, statistics
           import numpy as np
           from osgeo import gdal
