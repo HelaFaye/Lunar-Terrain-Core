@@ -174,5 +174,9 @@
 
 - Extended the manual-only `synthetic-contract-validation` sparse allowlist with `moonhues_terrain/__init__.py`, `moonhues_terrain/geometry.py`, and `tests/test_geometry.py` from the private MoonHues source.
 - The public repository stores only workflow configuration and validation notes; the downstream code is fetched transiently at a pinned SHA with the existing read-only token. No manufacturing docs, observation ledger, source image, DEM, or other private data are checked out.
-- The existing Python 3.10–3.13 matrix and restoration-queue dry run remain intact. A manual dispatch against the exact source SHA is required after this workflow change merges.
+- The existing Python 3.10–3.13 matrix and restoration-queue dry run remain intact. Public validation-host PR #17 merged at `a7c2dd84989d95c4d1c88a1fad699ec520e7c8c6`; manual dispatch against each exact private source SHA is still required.
 - This is synthetic software-contract evidence only; it does not validate lunar registration, manufacturing, physical compatibility, cosmetic safety, or source-art rights.
+
+- For private MoonHues PR #17, dispatch with its current exact source SHA to validate the queue failure-boundary tests.
+- For private MoonHues PR #5, dispatch with its current exact source SHA to validate the queue plus synthetic pan-geometry tests.
+- The workflow remains manual-only; this public repository stores workflow configuration and validation notes, while private source is fetched transiently through the read-only token.
