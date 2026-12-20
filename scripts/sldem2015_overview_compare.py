@@ -172,6 +172,7 @@ def main() -> int:
         result = compare_window(args.site, args.coarse, args.fine,
                                 args.source_128_sha256, args.source_512_sha256)
         destination = Path(args.output)
+        destination.parent.mkdir(parents=True, exist_ok=True)
         temporary = destination.with_suffix(destination.suffix + ".part")
         temporary.write_text(json.dumps(result, sort_keys=True, indent=2) + "\n",
                              encoding="utf-8")
