@@ -91,7 +91,7 @@
 - It reports coarse-minus-fine-block-mean bias, MAE, RMSE, P95/max absolute difference, comparison against the fine-block median, and within-block fine-grid relief. Raw Int16 values are used; the shared 0.5 m PDS scale is applied to differences; -32768 no-data samples are excluded.
 - This is a bounded source-value characterization, not a full-raster comparison, proof of 4×4 averaging semantics, independent terrain validation, or a terrain-intersection qualification.
 - First manual dispatch [50561247781](https://github.com/HelaFaye/Lunar-Terrain-Core/actions/runs/50561247781) found both cache keys but failed because `lookup-only: true` deliberately skipped file restoration; the subsequent verification step therefore could not find the dataset directory. This was a workflow implementation defect, not cache loss or checksum failure.
-- Corrective branch `fix/sldem2015-cache-restore-only` replaces `actions/cache` with `actions/cache/restore` for both immutable keys. This restores cached files while avoiding cache-save operations. CI review and a second manual dispatch remain pending.
+- Corrective PR #9 merged as `09563d84537125076658b4784ce3ff199b79ec3c`; the subsequent run restored both caches and passed all source size/hash checks. Its first native-resolution window read exceeded the 30-minute job timeout. PR #10 now changes the comparison to the shared 128-ppd internal overview and requires a fresh manual dispatch after merge.
 
 
 ## Cross-resolution workflow diagnosis — native JP2 window reads
