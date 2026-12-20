@@ -144,3 +144,18 @@
 - Added `docs/SYNTHETIC_VALIDATION.md` describing the required repository secrets, dispatch contract, and evidence/security boundaries.
 - No private source, repository history, image assets, ledgers, or test artifacts have been added to this repository. No downstream validation run has occurred yet; the workflow requires the two repository secrets and a manual dispatch after the workflow is merged to the default branch.
 - The existing core CI is expected to validate the public repository change on its pull request; that result will not be represented as a downstream scheduler test.
+
+
+## 2026-12-20 — synthetic contract harness extended
+
+- Extended the manual-only, read-only sparse-checkout validation harness by two explicit paths for a transactional coordination module and its synthetic tests.
+- No downstream source code, fixture data, artwork, image inventory, or repository history was copied into this public repository.
+- Validation still requires an owner-dispatched run against a pinned full source SHA; public core CI is not a substitute for that downstream run.
+
+
+## 2026-12-20 — isolated artifact publication validation surface extended
+
+- Extended the existing manual-only sparse-checkout allowlist with `moonhues_artifacts.py` and `tests/test_moonhues_artifacts.py` on the existing PR #15 branch.
+- The workflow still checks out only explicitly named paths from a pinned private-source SHA with the read-only token; no private docs, artwork, inventory, or history are included.
+- No downstream artifact-publication run has yet been dispatched. The workflow-host PR must first be merged to the public default branch; then the owner can dispatch against the exact source SHA.
+- This validates only synthetic local artifact and SQLite publication contracts, not production durability, multi-host behavior, renderers, or source rights.

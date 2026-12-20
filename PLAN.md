@@ -86,3 +86,18 @@ The aggregate still compares the official 128-ppd source to the 128-ppd internal
 - The workflow accepts an immutable source commit SHA and uses a narrowly scoped, read-only repository secret to fetch a depth-1 sparse snapshot of only the allowlisted synthetic implementation, test files, and fixture.
 - Keep source history, documentation, images, ledgers, photographs, and unrelated project files out of the runner checkout. No source or test artifacts are uploaded or cached.
 - This is an execution host for synthetic software checks only; it does not move downstream implementation into this repository or establish real-data/rendering qualification.
+
+
+## Synthetic downstream contract harness
+
+- The manual validation harness now supports an explicitly allowlisted transactional-coordination contract suite in addition to the existing scheduler/state/checkpoint tests.
+- Private source is checked out only by full commit SHA with a read-only token and sparse paths; this public repository stores no downstream source, assets, records, or history.
+- Keep the harness manual-only and bounded. A successful synthetic run is software-contract evidence, not geometry, image, renderer, or product qualification.
+
+
+## Downstream artifact publication contract validation
+
+- Extend the existing manual-only, pinned-SHA sparse-checkout harness by two explicit private-source paths: `moonhues_artifacts.py` and `tests/test_moonhues_artifacts.py`.
+- Keep all artifact fixtures synthetic. The public host must not receive source artwork, image inventory, EXIF, private documentation, or repository history.
+- Validation exercises local immutable blob staging/promotion and SQLite fencing/checkpoint publication on Python 3.10–3.13. It does not qualify filesystem durability on every platform, network filesystems, multi-host coordination, object storage, renderer output, or product readiness.
+- The workflow remains manual-only and requires owner dispatch with a full pinned private-source commit SHA and the configured read-only token.
