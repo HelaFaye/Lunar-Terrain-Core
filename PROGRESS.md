@@ -73,10 +73,21 @@
 7. Independently review the public tree's provenance, licensing, and privacy boundary before creating a release/tag.
 
 
-## Cross-resolution registration implementation — pending CI review
+## Cross-resolution registration implementation — merged
 
 - Added the inspected 128-ppd grid specification alongside the existing 512-ppd specification, using the PDS-declared dimensions and projection offsets.
 - Added `pixel_block_in_finer_grid()`, which validates shared geographic bounds, integer resolution ratio, and dimensions before mapping one coarse pixel to its inclusive fine-grid block.
 - Added synthetic tests for the 4×4 footprint mapping at corners and an interior point, matching pixel-centre geometry, shared physical radius encoding, and incompatible grid rejection.
 - Hardened the 128-ppd manual workflow to assert the PDS scale, radius offset, no-data sentinel, projection offsets, dimensions, and DE421 ME frame. These assertions supplement the already successful acquisition run; they will execute on the next manual dispatch.
-- This change does not assert that a coarse source elevation equals the mean of its 16 fine source elevations. Actual source-value comparison using bounded windows from both caches remains the next qualification task.
+- PR #7 passed all five CI jobs in run [50560928066](https://github.com/HelaFaye/Lunar-Terrain-Core/actions/runs/50560928066) after correcting a negative-test fixture, then squash-merged to main as `cfe22e4027cb3d74aff5792625599c8c7810e7df`.
+- The implementation does not assert that a coarse source elevation equals the mean of its 16 fine source elevations. A separate bounded comparison workflow is now prepared.
+
+## Cross-resolution source-value comparison — workflow prepared, manual run pending
+
+- Added `.github/workflows/sldem2015-cross-resolution.yml` on branch `test/sldem2015-cross-resolution-values`.
+- The workflow restores the existing 128-ppd v2 and 512-ppd v1 caches using lookup-only cache operations; it fails on a cache miss and does not download, rewrite, or save either source bundle.
+- It rechecks exact source file sizes, SHA-256SUMS, and manifest JSON before installing GDAL.
+- It compares five geographically distributed 16×16 windows from the 128-ppd raster against the exact corresponding 64×64 windows from the 512-ppd raster. Each coarse cell maps to its 4×4 fine footprint.
+- It reports coarse-minus-fine-block-mean bias, MAE, RMSE, P95/max absolute difference, comparison against the fine-block median, and within-block fine-grid relief. Raw Int16 values are used; the shared 0.5 m PDS scale is applied to differences; -32768 no-data samples are excluded.
+- This is a bounded source-value characterization, not a full-raster comparison, proof of 4×4 averaging semantics, independent terrain validation, or a terrain-intersection qualification.
+- Next gate: merge after CI review, then manually dispatch the workflow on main. No workflow-dispatch API is available in the connected GitHub integration, so the user must start the manual run from Actions.

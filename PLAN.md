@@ -18,7 +18,7 @@ Maintain a small, reusable lunar observer/camera/terrain geometry core, independ
 
 ## Qualification backlog
 
-1. Complete cross-resolution source-value comparison on representative windows from both cached rasters; distinguish observed differences from a claim that 128-ppd pixels are 4x4 means.
+1. Run the new manual cross-resolution workflow against both immutable caches; review bounded source-value differences and distinguish them from registration error or any claim that 128-ppd pixels are 4x4 means.
 2. Implement and test raster no-data masks and interpolation without mixing invalid samples. Quality-map longitude registration remains unresolved.
 3. Execute a verified SPICE kernel set and record file hashes and frame/time coverage.
 4. Validate frame transformations and camera pose against independent reference cases.
@@ -45,3 +45,9 @@ Keep full global 512-ppd data for explicitly selected high-resolution qualificat
 ## Publication boundary
 
 Only reusable code, synthetic tests, generic scientific documentation, and primary-source references belong here. No photographs, image-derived data, observation ledgers, commercial plans, or private project history.
+
+## Cross-resolution source-value comparison workflow
+
+The manual workflow `.github/workflows/sldem2015-cross-resolution.yml` restores the existing 128-ppd v2 and 512-ppd v1 caches in lookup-only mode; it does not download, overwrite, or save either dataset. It verifies published file sizes, cached SHA-256 manifests, and then compares five geographically distributed 16×16 coarse windows with their exactly aligned 64×64 fine windows.
+
+For each coarse cell, the workflow compares its raw Int16 sample with the mean and median of the corresponding valid 4×4 fine samples. It excludes the PDS no-data sentinel (−32768), applies the shared 0.5 m scale to differences, and reports bias, MAE, RMSE, P95/max absolute difference, and within-block fine-grid relief. The workflow is manual and main-only. These bounded samples characterize source-product differences only; they do not establish full-raster agreement, 128-ppd averaging semantics, or terrain accuracy.
