@@ -51,7 +51,8 @@
 - Initial immutable cache key: `sldem2015-global-128ppd-v1`; revised key proposed as `sldem2015-global-128ppd-v2` to avoid racing the initial in-flight run. Cache path: `data/sldem2015-global-128ppd/`. Cache miss acquisition checks expected sizes, computes SHA-256 values, and records a manifest. Cache restores recheck sizes and hashes.
 - Bounded inspection checks the expected 46,080 × 15,360 Int16 JP2 and 128-ppd geotransform, prints the PDS/AUX metadata, and decodes only an 8x8 sample.
 - Manual run [50558812604](https://github.com/HelaFaye/Lunar-Terrain-Core/actions/runs/50558812604) was dispatched on `main` at `ecc16b7222de2193dc847c2e1afc31ae5a78da5c`. At the seven-minute decision point it remained in the download step; verification, GDAL inspection, and cache save had not started. The GitHub job-log endpoint returned `BlobNotFound` on repeated attempts, preventing diagnosis of transfer progress or retry state. Do not classify this run as successful or failed until GitHub reports a terminal result.
-- A hardening change is being prepared: connection timeout 20s; per-attempt transfer timeout 120s; low-speed abort below 64 KiB/s for 30s; two retries with bounded retry window; progress reporting; transfer to a `.part` file followed by size verification and atomic rename. These controls bound stalls and prevent an incomplete transfer from being mistaken for a completed product.
+- PR #6, [Bound reduced SLDEM2015 download retries and timeouts](https://github.com/HelaFaye/Lunar-Terrain-Core/pull/6), merged to `main` as `6948caecf1e3991e5365f0853fecd40af4e8d7eb`. Its five CI jobs all passed in run [50559626191](https://github.com/HelaFaye/Lunar-Terrain-Core/actions/runs/50559626191): Python 3.10, 3.11, 3.12, 3.13, and optional SpiceyPy.
+- The merged download implementation applies a 20-second connection timeout, 120-second per-attempt transfer timeout, low-speed abort below 64 KiB/s for 30 seconds, two retries with a bounded retry window, visible per-file progress, `.part` staging, expected-size verification, and atomic rename. The cache key is now `sldem2015-global-128ppd-v2`. These controls bound stalls and prevent an incomplete transfer from being mistaken for a completed product.
 - The workflow's assertions do not establish PDS scaling/no-data correctness or qualify terrain intersections. Compare the 128-ppd label/AUX semantics with the inspected 512-ppd product before using it in geometry fixtures.
 
 ## Evidence boundaries
@@ -64,7 +65,7 @@
 
 ## Remaining gates
 
-1. Complete and merge the bounded-download hardening, then manually dispatch the revised 128-ppd workflow on `main` and review its PDS/JP2/AUX output.
+1. Manually dispatch the merged hardened 128-ppd workflow on `main` and review its PDS/JP2/AUX output.
 2. Compare 128-ppd scaling and no-data semantics with 512 ppd before sharing raster fixtures.
 3. Verify decoder scaling behavior and invalid/no-data masks.
 4. Execute against a verified local SPICE kernel set and record hashes/coverage.
