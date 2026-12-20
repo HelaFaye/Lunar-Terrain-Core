@@ -29,43 +29,42 @@
 - Pull request #2 merged to `main` as `4c7dd2ce0936cbb48f53028d4f0f81ed5fea7e00`.
 - Manual acquisition run [50556954115](https://github.com/HelaFaye/Lunar-Terrain-Core/actions/runs/50556954115) completed successfully on `main` at `59cfbc1cee30874db4c9c298681323a83c954650`.
 - All six downloaded source products matched the archive's expected byte counts. SHA-256 verification passed for all six products; the generated manifest parsed successfully.
-- The cache action reported `Cache saved with key: sldem2015-global-512ppd-v1`. Cache packaging completed successfully.
-- Global elevation JP2 SHA-256: `1ee8581276c8554b636874c0b9f8b3fe2e2971ce75a85bdd5d8f62b89c5219fb`.
-- The run downloaded the 5,463,941,625-byte elevation JP2 in approximately 2 minutes 38 seconds at a logged average of about 32.9 MB/s. Cache packaging then completed.
-- The first run did not decode the raster or inspect its PDS metadata. The successful result establishes acquisition and cache integrity only, not geospatial or scientific correctness.
-- A follow-up workflow change is proposed to restore the existing cache, print the PDS labels/AUX XML, inspect both JP2 headers with GDAL, and decode only an 8x8 elevation window. This avoids a second dataset download and does not publish the raster as an artifact.
+- The cache action reported `Cache saved with key: sldem2015-global-512ppd-v1`. The global elevation JP2 SHA-256 is `1ee8581276c8554b636874c0b9f8b3fe2e2971ce75a85bdd5d8f62b89c5219fb`.
+- The first acquisition downloaded the 5,463,941,625-byte elevation JP2. Later validation runs restored the cache rather than downloading it again.
 
-## SLDEM2015 metadata inspection — bounded qualification only
+## SLDEM2015 metadata inspection and merged deterministic gate
 
-- Follow-up run [50557636608](https://github.com/HelaFaye/Lunar-Terrain-Core/actions/runs/50557636608) restored the existing `sldem2015-global-512ppd-v1` cache; it did not download the 5.46 GB elevation product again.
-- All six cached products passed byte-count and SHA-256 checks. GDAL 3.12.2 opened both JP2 products with `JP2OpenJPEG`.
+- Follow-up run [50557636608](https://github.com/HelaFaye/Lunar-Terrain-Core/actions/runs/50557636608) restored the existing `sldem2015-global-512ppd-v1` cache and inspected PDS metadata, GDAL headers, and an 8x8 elevation window.
 - Elevation JP2: 184,320 samples × 61,440 lines, Int16, lossless JPEG2000, geotransform `[-180, 1/512, 0, 60, 0, -1/512]`. PDS label declares 512 ppd, simple cylindrical projection, DE421 Mean Earth / Polar Axis frame, east-positive longitude, ±60° latitude, 1-based pixel centres, spherical 1,737,400 m reference radius, scale 0.5 m, offset 1,737,400 m.
-- Elevation AUX XML declares no-data `-32768`, scale `0.5`, offset `0`. Use the PDS radius conversion `radius_m = raw * 0.5 + 1,737,400`; GDAL does not expose the PDS radius offset in its reported band metadata. The first decoded 8×8 corner window succeeded; first raw sample is 2744 at (−179.9990234375°, +59.9990234375°).
-- Quality JP2: 360 × 120 Byte, 1 ppd, with GDAL geotransform `[-180, 1, 0, 60, 0, -1]`. Its PDS label describes RMS vertical residual and higher values as lower quality, but declares a −360° to 0° longitude range while GDAL reports −180° to +180°. Treat quality-map longitude registration/alignment as unresolved; do not use it as a pixel-aligned DEM mask.
-- The workflow established cache integrity, header interpretation, and bounded decoding only. No full-raster decode, independent control-point validation, quality-map registration, or real terrain intersection has been performed.
-- PR #4 added deterministic metadata/sample assertions and rejects the inspected elevation no-data sentinel before radial conversion. All five CI jobs passed in run [50558077105](https://github.com/HelaFaye/Lunar-Terrain-Core/actions/runs/50558077105); PR #4 merged to `main` as `d379f82ded70065d6dad1f74c428a2bea0642691`.
-- The new metadata assertions have not yet run against the cached dataset. The manual workflow must be started on `main`; its previous successful run predates these assertions.
+- Elevation AUX XML declares no-data `-32768`, scale `0.5`, offset `0`. Use the PDS radius conversion `radius_m = raw * 0.5 + 1,737,400`; GDAL does not expose the PDS radius offset in its reported band metadata. The first decoded 8x8 corner window's first raw sample is 2744 at (−179.9990234375°, +59.9990234375°).
+- Quality JP2: 360 × 120 Byte, 1 ppd. Its PDS label describes RMS vertical residual and higher values as lower quality, but declares a −360° to 0° longitude range while GDAL reports −180° to +180°. Treat quality-map longitude registration/alignment as unresolved; do not use it as a pixel-aligned DEM mask.
+- PR #4 added deterministic metadata/sample assertions and rejects the inspected elevation no-data sentinel before radial conversion. All five Python/SpiceyPy CI jobs passed in run [50558077105](https://github.com/HelaFaye/Lunar-Terrain-Core/actions/runs/50558077105); PR #4 merged to `main` as `d379f82ded70065d6dad1f74c428a2bea0642691`.
+- The merged manual validation workflow was then executed on `main` at `80e600559665af374da5fba9122949266ad26c83`. Run [50558246807](https://github.com/HelaFaye/Lunar-Terrain-Core/actions/runs/50558246807) completed successfully.
+- The run restored the 512-ppd cache; acquisition was skipped. All six byte-count and SHA-256 checks passed. GDAL 3.12.2 opened both JP2 products. DEM driver/dimensions/type/geotransform, quality driver/dimensions/type/geotransform, PDS declarations, AUX no-data declaration, and the 64-record 8x8 sample assertions all passed.
+- This establishes cache integrity, metadata assertions, and a bounded decode only. No full-raster decode, independent control-point validation, quality-map registration, or real terrain intersection has been performed.
 
-## Preliminary reduced-cache assessment
+## Reduced 128-ppd cache workflow — proposed
 
-- The official archive index lists a global 128-ppd JP2 at 495,358,026 bytes and its label and auxiliary XML; the global 256-ppd JP2 is 1,664,615,694 bytes. The global 512-ppd JP2 is 5,463,941,625 bytes.
-- The 128-ppd product is about 9.1% of the 512-ppd file size and is a publisher-provided product, avoiding an unqualified locally resampled derivative.
-- Candidate: use 128 ppd for routine real-raster integration; make the quality raster optional for mask-specific jobs; retain global 512 ppd for explicit high-resolution qualification; consider one official 512-ppd tile for a regional high-resolution test.
-- This is a documented candidate only. No reduced cache key or workflow exists yet; verify labels, dimensions, scaling, and quality-raster semantics before implementation.
+- Added a separate manual-only workflow at `.github/workflows/sldem2015-reduced.yml` on branch `ci/sldem2015-128ppd-cache`.
+- It uses only the official 128-ppd elevation JP2, PDS label, and AUX XML; it excludes the quality raster because its longitude registration remains unresolved.
+- The immutable cache key is `sldem2015-global-128ppd-v1`; the path is `data/sldem2015-global-128ppd/`. On cache miss, the three files are size-checked, SHA-256 hashed, and recorded in a manifest. On restore, their sizes and hashes are checked again.
+- The bounded inspection checks the expected 46,080 × 15,360 Int16 JP2 and 128-ppd geotransform, prints the upstream PDS/AUX metadata, and decodes only an 8x8 sample.
+- The workflow is manual and main-only. It has not yet been run; the branch/PR CI cannot trigger it because the workflow intentionally requires `main`.
+- The 128-ppd assertions do not yet establish PDS scaling/no-data correctness or qualify terrain intersections. Compare its label/AUX semantics with the inspected 512-ppd product before integrating it into geometry fixtures.
 
 ## Evidence boundaries
 
 - No real SPICE kernel set has been downloaded, hashed, or executed.
-- SLDEM2015 source files are now cached and have passed size/hash checks, but no raster has yet been decoded and no real terrain geometry is qualified.
-- No JP2 decoder integration, PDS no-data/quality mask, or raster interpolation implementation is included.
+- SLDEM2015 source files have passed byte-size/hash checks. The 512-ppd product has passed metadata assertions and a bounded sample decode; the 128-ppd product remains uninspected.
+- No full-raster decode, independent control-point validation, quality-mask registration, raster interpolation, or real terrain intersection has been performed.
+- Passing synthetic CI validates synthetic fixtures and one SpiceyPy coordinate-conversion contract only; it is not scientific registration or real-terrain qualification.
 - No source photograph, EXIF, image registration, camera pose fit, or real-data ray intersection has been performed.
-- Passing CI validates synthetic fixtures and one SpiceyPy coordinate-conversion contract only; it is not scientific registration or real-terrain qualification.
 
 ## Remaining gates
 
 1. Independently review the public tree's provenance, licensing, and privacy boundary before creating a release/tag.
-2. Restore the existing full dataset cache and inspect PDS/JP2 metadata and a bounded decoded sample.
-3. Inspect the official 128-ppd product labels and determine the minimum reduced cache set for routine CI.
+2. Run the manual 128-ppd workflow on `main` and review its PDS/JP2/AUX output.
+3. Compare 128-ppd scaling and no-data semantics with 512 ppd before sharing raster fixtures.
 4. Verify decoder scaling behavior and invalid/no-data masks.
 5. Execute against a verified local SPICE kernel set and record hashes/coverage.
 6. Validate frame transforms and camera pose against independent reference cases.
