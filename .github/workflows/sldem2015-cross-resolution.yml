@@ -14,7 +14,7 @@ jobs:
   compare:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 25
     steps:
       - name: Restore 128-ppd cache without writing
         uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
@@ -51,19 +51,22 @@ jobs:
             python -m json.tool manifest.json >/dev/null
           )
 
-      - name: Install GDAL
+      - name: Install GDAL Python bindings
         run: |
           sudo apt-get update
-          sudo apt-get install --no-install-recommends -y gdal-bin
+          sudo apt-get install --no-install-recommends -y python3-gdal
 
       - name: Compare five bounded, geographically distributed windows
         shell: bash
         run: |
           set -euo pipefail
           python - <<'PY'
-          import math, os, statistics, subprocess
-          from pathlib import Path
+          import math, os, statistics
+          import numpy as np
+          from osgeo import gdal
 
+          gdal.UseExceptions()
+          gdal.SetConfigOption("GDAL_CACHEMAX", "256")
           coarse_path = "data/sldem2015-global-128ppd/SLDEM2015_128_60S_60N_000_360.JP2"
           fine_path = "data/sldem2015-global-512ppd/SLDEM2015_512_60S_60N_000_360.JP2"
           sites = [
@@ -73,21 +76,36 @@ jobs:
               ("north_55_120E", 55.0, 120.0),
               ("south_55_170E", -55.0, 170.0),
           ]
-          size, ratio, nodata = 16, 4, -32768.0
+          size, nodata = 16, -32768
 
-          def read_window(path, x, y, w, h):
-              result = subprocess.run(
-                  ["gdal_translate", "-q", "-of", "XYZ", "-srcwin",
-                   str(x), str(y), str(w), str(h), path, "/vsistdout/"],
-                  check=True, capture_output=True, text=True)
-              records = [line.split() for line in result.stdout.splitlines() if line.strip()]
-              if len(records) != w * h:
-                  raise RuntimeError(f"{Path(path).name}: expected {w*h} samples, got {len(records)}")
-              values = [float(record[2]) for record in records]
-              if any(not math.isfinite(v) for v in values):
-                  raise RuntimeError("non-finite raster sample")
-              if any(v != nodata and (not v.is_integer() or not -32768 <= v <= 32767) for v in values):
-                  raise RuntimeError("GDAL output is not raw Int16 sample data")
+          coarse_ds = gdal.OpenEx(coarse_path, gdal.OF_RASTER, allowed_drivers=["JP2OpenJPEG"])
+          fine_ds = gdal.OpenEx(fine_path, gdal.OF_RASTER, allowed_drivers=["JP2OpenJPEG"])
+          if coarse_ds is None or fine_ds is None:
+              raise RuntimeError("Could not open both JP2 datasets with JP2OpenJPEG")
+          coarse_band = coarse_ds.GetRasterBand(1)
+          fine_band = fine_ds.GetRasterBand(1)
+          fine_overview = fine_band.GetOverview(1)
+          if fine_overview is None:
+              raise RuntimeError("512-ppd JP2 lacks the expected 128-ppd internal overview")
+          expected = (46080, 15360)
+          if (coarse_ds.RasterXSize, coarse_ds.RasterYSize) != expected:
+              raise RuntimeError("128-ppd source dimensions differ from expected grid")
+          if (fine_overview.XSize, fine_overview.YSize) != expected:
+              raise RuntimeError("512-ppd 128-ppd overview dimensions differ from coarse grid")
+          if coarse_band.DataType != gdal.GDT_Int16 or fine_overview.DataType != gdal.GDT_Int16:
+              raise RuntimeError("Expected raw Int16 samples from both datasets")
+          print(f"128-ppd source block size: {coarse_band.GetBlockSize()}", flush=True)
+          print(f"512-ppd internal 128-ppd overview block size: {fine_overview.GetBlockSize()}", flush=True)
+          print("Comparing 128-ppd source with 512-ppd codestream's 128-ppd overview; not native 512-ppd pixels.", flush=True)
+
+          def read_window(band, x, y, w, h, label):
+              values = band.ReadAsArray(x, y, w, h)
+              if values is None or values.shape != (h, w):
+                  raise RuntimeError(f"{label}: expected {w*h} samples, got no/incorrect array")
+              if values.dtype != np.int16:
+                  raise RuntimeError(f"{label}: expected raw Int16, got {values.dtype}")
+              if not np.isfinite(values).all():
+                  raise RuntimeError(f"{label}: non-finite sample")
               return values
 
           def p95(values):
@@ -99,61 +117,42 @@ jobs:
               line = math.floor(1 + 7679.5 - lat * 128 + .5)
               sample = math.floor(1 + 23039.5 + lon * 128 + .5)
               x, y = sample - 1 - size // 2, line - 1 - size // 2
-              if x < 0 or y < 0 or x + size > 46080 or y + size > 15360:
+              if x < 0 or y < 0 or x + size > expected[0] or y + size > expected[1]:
                   raise RuntimeError(f"{name}: comparison window outside 128-ppd raster")
-              coarse = read_window(coarse_path, x, y, size, size)
-              fine = read_window(fine_path, x * ratio, y * ratio, size * ratio, size * ratio)
-              dmean, dmedian, relief = [], [], []
-              coarse_nulls = fine_nulls = 0
-              for r in range(size):
-                  for c in range(size):
-                      cv = coarse[r * size + c]
-                      if cv == nodata:
-                          coarse_nulls += 1
-                          continue
-                      block = []
-                      for dy in range(ratio):
-                          for dx in range(ratio):
-                              idx = (r * ratio + dy) * (size * ratio) + c * ratio + dx
-                              fv = fine[idx]
-                              if fv == nodata:
-                                  fine_nulls += 1
-                              else:
-                                  block.append(fv)
-                      if not block:
-                          continue
-                      dmean.append((cv - statistics.mean(block)) * .5)
-                      dmedian.append((cv - statistics.median(block)) * .5)
-                      relief.append((max(block) - min(block)) * .5)
-              if not dmean:
-                  raise RuntimeError(f"{name}: no valid aligned sample blocks")
-              absolute = [abs(v) for v in dmean]
+              print(f"Reading {name}: 16x16 at ({x},{y})", flush=True)
+              coarse = read_window(coarse_band, x, y, size, size, f"{name} coarse")
+              fine = read_window(fine_overview, x, y, size, size, f"{name} fine overview")
+              valid = (coarse != nodata) & (fine != nodata)
+              count = int(valid.sum())
+              if not count:
+                  raise RuntimeError(f"{name}: no overlapping valid samples")
+              differences = (coarse[valid].astype(np.float64) - fine[valid].astype(np.float64)) * 0.5
+              absolute = np.abs(differences)
               rows.append({
-                  "site": name, "valid_blocks": len(dmean),
-                  "coarse_no_data": coarse_nulls, "fine_no_data": fine_nulls,
-                  "mean_bias_m": statistics.mean(dmean),
-                  "mean_mae_m": statistics.mean(absolute),
-                  "mean_rmse_m": math.sqrt(statistics.mean(v*v for v in dmean)),
-                  "mean_p95_abs_m": p95(absolute), "mean_max_abs_m": max(absolute),
-                  "median_mae_m": statistics.mean(abs(v) for v in dmedian),
-                  "fine_block_median_range_m": statistics.median(relief),
-                  "fine_block_p95_range_m": p95(relief),
+                  "site": name, "valid": count,
+                  "coarse_no_data": int((coarse == nodata).sum()),
+                  "fine_no_data": int((fine == nodata).sum()),
+                  "bias": float(differences.mean()),
+                  "mae": float(absolute.mean()),
+                  "rmse": float(np.sqrt(np.mean(differences * differences))),
+                  "p95": p95(absolute.tolist()),
+                  "maximum": float(absolute.max()),
               })
+              print(f"Finished {name}: {count} valid paired samples", flush=True)
 
-          print("Method: each 128-ppd raw sample compared with the mean and median of its exact 4x4 512-ppd footprint.")
-          print("Differences scaled by the common PDS factor 0.5 m/raw unit; -32768 no-data excluded.")
-          print("| Window | Valid | Bias m | MAE m | RMSE m | P95 abs m | Max abs m | Median MAE m | Fine-block median range m |")
-          print("|---|---:|---:|---:|---:|---:|---:|---:|---:|")
+          print("Method: 128-ppd source versus 128-ppd internal overview of the 512-ppd JP2.")
+          print("Differences use the common PDS scale 0.5 m/raw unit; -32768 no-data is excluded.")
+          print("| Window | Valid | Bias m | MAE m | RMSE m | P95 abs m | Max abs m |")
+          print("|---|---:|---:|---:|---:|---:|---:|")
           for r in rows:
-              print(f"| {r['site']} | {r['valid_blocks']} | {r['mean_bias_m']:.3f} | {r['mean_mae_m']:.3f} | {r['mean_rmse_m']:.3f} | {r['mean_p95_abs_m']:.3f} | {r['mean_max_abs_m']:.3f} | {r['median_mae_m']:.3f} | {r['fine_block_median_range_m']:.3f} |")
+              print(f"| {r['site']} | {r['valid']} | {r['bias']:.3f} | {r['mae']:.3f} | {r['rmse']:.3f} | {r['p95']:.3f} | {r['maximum']:.3f} |")
           print("")
-          print("These are source-product value differences, not grid-registration residuals or proof that 128-ppd values are 4x4 means.")
-          print("Fine-block range describes sub-footprint variation in the 512-ppd source.")
+          print("Overview-level source differences only; not native 512-ppd 4x4 statistics, registration residuals, or terrain-accuracy validation.")
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
-              out.write("## SLDEM2015 bounded cross-resolution comparison\n\n")
-              out.write("Five 16x16 coarse windows and their aligned 64x64 fine windows. Raw Int16 values; 0.5 m scale applied to differences; no-data excluded. Results do not imply that the 128-ppd product was generated by 4x4 averaging.\n\n")
-              out.write("| Window | Valid | Bias m | MAE m | RMSE m | P95 abs m | Max abs m | Median MAE m | Fine-block median range m |\n|---|---:|---:|---:|---:|---:|---:|---:|---:|\n")
+              out.write("## SLDEM2015 bounded cross-resolution comparison\\n\\n")
+              out.write("Five 16x16 windows compare the 128-ppd source with the internal 128-ppd overview of the 512-ppd JP2. Raw Int16 samples; 0.5 m scale applied to differences; no-data excluded. Not native 512-ppd samples or 4x4 averaging statistics.\\n\\n")
+              out.write("| Window | Valid | Bias m | MAE m | RMSE m | P95 abs m | Max abs m |\\n|---|---:|---:|---:|---:|---:|---:|\\n")
               for r in rows:
-                  out.write(f"| {r['site']} | {r['valid_blocks']} | {r['mean_bias_m']:.3f} | {r['mean_mae_m']:.3f} | {r['mean_rmse_m']:.3f} | {r['mean_p95_abs_m']:.3f} | {r['mean_max_abs_m']:.3f} | {r['median_mae_m']:.3f} | {r['fine_block_median_range_m']:.3f} |\n")
-              out.write("\nDifferences are source-product comparisons, not registration residuals. Fine-block range is sub-footprint relief in the 512-ppd source.\n")
+                  out.write(f"| {r['site']} | {r['valid']} | {r['bias']:.3f} | {r['mae']:.3f} | {r['rmse']:.3f} | {r['p95']:.3f} | {r['maximum']:.3f} |\\n")
+              out.write("\\nOverview-level comparison only; no native-resolution or terrain-accuracy claim.\\n")
           PY
