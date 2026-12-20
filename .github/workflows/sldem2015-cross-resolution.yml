@@ -79,6 +79,7 @@ jobs:
           if-no-artifact-found: ignore
 
       - name: Compare equator_0E window
+        id: compare_equator_0E
         if: hashFiles('results/equator_0E.json') == ''
         run: |
           /usr/bin/python3 scripts/sldem2015_overview_compare.py window \
@@ -90,7 +91,7 @@ jobs:
             --output results/equator_0E.json
 
       - name: Upload equator_0E checkpoint
-        if: hashFiles('results/equator_0E.json') != ''
+        if: steps.compare_equator_0E.outcome == 'success'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: sldem-window-equator_0E
@@ -99,6 +100,7 @@ jobs:
           retention-days: 14
 
       - name: Compare north_30_45E window
+        id: compare_north_30_45E
         if: hashFiles('results/north_30_45E.json') == ''
         run: |
           /usr/bin/python3 scripts/sldem2015_overview_compare.py window \
@@ -110,7 +112,7 @@ jobs:
             --output results/north_30_45E.json
 
       - name: Upload north_30_45E checkpoint
-        if: hashFiles('results/north_30_45E.json') != ''
+        if: steps.compare_north_30_45E.outcome == 'success'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: sldem-window-north_30_45E
@@ -119,6 +121,7 @@ jobs:
           retention-days: 14
 
       - name: Compare south_30_90W window
+        id: compare_south_30_90W
         if: hashFiles('results/south_30_90W.json') == ''
         run: |
           /usr/bin/python3 scripts/sldem2015_overview_compare.py window \
@@ -130,7 +133,7 @@ jobs:
             --output results/south_30_90W.json
 
       - name: Upload south_30_90W checkpoint
-        if: hashFiles('results/south_30_90W.json') != ''
+        if: steps.compare_south_30_90W.outcome == 'success'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: sldem-window-south_30_90W
@@ -139,6 +142,7 @@ jobs:
           retention-days: 14
 
       - name: Compare north_55_120E window
+        id: compare_north_55_120E
         if: hashFiles('results/north_55_120E.json') == ''
         run: |
           /usr/bin/python3 scripts/sldem2015_overview_compare.py window \
@@ -150,7 +154,7 @@ jobs:
             --output results/north_55_120E.json
 
       - name: Upload north_55_120E checkpoint
-        if: hashFiles('results/north_55_120E.json') != ''
+        if: steps.compare_north_55_120E.outcome == 'success'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: sldem-window-north_55_120E
@@ -159,6 +163,7 @@ jobs:
           retention-days: 14
 
       - name: Compare south_55_170E window
+        id: compare_south_55_170E
         if: hashFiles('results/south_55_170E.json') == ''
         run: |
           /usr/bin/python3 scripts/sldem2015_overview_compare.py window \
@@ -170,7 +175,7 @@ jobs:
             --output results/south_55_170E.json
 
       - name: Upload south_55_170E checkpoint
-        if: hashFiles('results/south_55_170E.json') != ''
+        if: steps.compare_south_55_170E.outcome == 'success'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: sldem-window-south_55_170E
