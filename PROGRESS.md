@@ -159,3 +159,12 @@
 - The workflow still checks out only explicitly named paths from a pinned private-source SHA with the read-only token; no private docs, artwork, inventory, or history are included.
 - No downstream artifact-publication run has yet been dispatched. The workflow-host PR must first be merged to the public default branch; then the owner can dispatch against the exact source SHA.
 - This validates only synthetic local artifact and SQLite publication contracts, not production durability, multi-host behavior, renderers, or source rights.
+
+
+## 2026-12-20 — downstream artifact publication matrix
+
+- Public validation-host PR #15 was merged to `main` at `dcabe24fa98748b6d8622e6a5e10ac5c6419e7fb`.
+- Dispatched the manual workflow against MoonHues source SHA `73143069c7276a1ae2ad0e1e98e1d57135d87bee`: [run #8](https://github.com/HelaFaye/Lunar-Terrain-Core/actions/runs/50582746777).
+- All four Python versions (3.10, 3.11, 3.12, 3.13) passed all 56 unit tests and the synthetic scheduler dry run.
+- The test matrix covers only the allowlisted Python modules, synthetic tests, and synthetic manifest from the private source repository, checked out at the exact pinned SHA using the read-only source token.
+- This is synthetic contract evidence for the SQLite/local-filesystem prototype only. It does not qualify multi-host coordination, network filesystems, object storage, power-loss durability across filesystems, renderer output, source-art rights, or production readiness.
