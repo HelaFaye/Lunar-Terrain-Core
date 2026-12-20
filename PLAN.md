@@ -69,3 +69,12 @@ The manual workflow `.github/workflows/sldem2015-cross-resolution.yml` restores 
 The comparison implementation lives in `scripts/sldem2015_overview_compare.py`. Each checkpoint fingerprint includes both JP2 SHA-256 values, the comparison algorithm version, grid/overview identity, window size, scale, and no-data sentinel. The aggregate refuses missing/duplicate windows, mixed fingerprints, unsupported schemas, or non-finite metrics. Artifacts are retained for 14 days. This is same-run retry/resumption, not a durable cross-run checkpoint database; a new dispatch starts a new comparison. Actions cache remains source-data storage only and is not used as the result checkpoint store. Use GitHub's **Re-run failed jobs** on the same run to resume; successful per-window artifacts are retained while missing windows are recomputed.
 
 The aggregate still compares the official 128-ppd source to the 128-ppd internal overview in the 512-ppd JP2. It does not qualify native 512-ppd samples, 4x4 footprint statistics, registration, or terrain accuracy.
+
+
+## Priority-aware restoration queue (downstream project)
+
+- Define the scheduling contract in `docs/MULTI_ENGINE_RECONSTRUCTION.md`: immutable canonical image sequence, independent per-run priority, deterministic tie-breaking, dependency-aware preview/geometry/model/render stages, per-engine targets, fairness, and failure isolation.
+- Implement the scheduler, private 48-image manifest, image evidence ledger, and renderer workflows in a separately controlled reconstruction project. They do not belong in this public geometry core.
+- Require fingerprinted, atomic stage checkpoints and durable downstream storage. Actions artifacts are short-lived run handoff; Actions cache is not authoritative result storage.
+- Start with synthetic fixtures and dry-run scheduling, then preview-only/resume tests, then Blender reference rendering and separately gated Unity/Godot/Unreal adapters.
+- No queue implementation, image inventory, renderer worker, or image-specific data is included in this repository by this plan.
