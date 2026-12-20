@@ -194,21 +194,21 @@ jobs:
           quality_label = (directory / "SLDEM2015_DATA_QUALITY_JP2.LBL").read_text(encoding="utf-8")
           import re
           dem_declarations = (
-              r"MAP_RESOLUTION\\s*=\\s*512 <pix/deg>",
-              r"LINE_LAST_PIXEL\\s*=\\s*61440",
-              r"SAMPLE_LAST_PIXEL\\s*=\\s*184320",
-              r"SCALING_FACTOR\\s*=\\s*0\\.5",
-              r"OFFSET\\s*=\\s*1737400\\.",
-              r'COORDINATE_SYSTEM_NAME\\s*=\\s*"MEAN EARTH/POLAR AXIS OF DE421"',
+              r"MAP_RESOLUTION\s*=\s*512 <pix/deg>",
+              r"LINE_LAST_PIXEL\s*=\s*61440",
+              r"SAMPLE_LAST_PIXEL\s*=\s*184320",
+              r"SCALING_FACTOR\s*=\s*0\.5",
+              r"OFFSET\s*=\s*1737400\.",
+              r'COORDINATE_SYSTEM_NAME\s*=\s*"MEAN EARTH/POLAR AXIS OF DE421"',
           )
           for declaration in dem_declarations:
               assert re.search(declaration, dem_label), f"missing DEM PDS declaration: {declaration}"
           assert "<NoDataValue>-3.27680000000000E+04</NoDataValue>" in dem_aux
-          assert re.search(r"MAP_RESOLUTION\\s*=\\s*1 <pix/deg>", quality_label)
+          assert re.search(r"MAP_RESOLUTION\s*=\s*1 <pix/deg>", quality_label)
           assert "Each pixel is the RMS vertical residual" in quality_label
           assert "Higher pixel values" in quality_label
-          assert re.search(r"WESTERNMOST_LONGITUDE\\s*=\\s*-360", quality_label)
-          assert re.search(r"EASTERNMOST_LONGITUDE\\s*=\\s*0", quality_label)
+          assert re.search(r"WESTERNMOST_LONGITUDE\s*=\s*-360", quality_label)
+          assert re.search(r"EASTERNMOST_LONGITUDE\s*=\s*0", quality_label)
           print("PDS/GDAL metadata assertions passed; quality-map longitude convention remains flagged for independent reconciliation.")
 
           import subprocess
