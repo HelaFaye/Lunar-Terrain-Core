@@ -149,10 +149,10 @@ jobs:
           print("")
           print("Overview-level source differences only; not native 512-ppd 4x4 statistics, registration residuals, or terrain-accuracy validation.")
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
-              out.write("## SLDEM2015 bounded cross-resolution comparison\\n\\n")
-              out.write("Five 16x16 windows compare the 128-ppd source with the internal 128-ppd overview of the 512-ppd JP2. Raw Int16 samples; 0.5 m scale applied to differences; no-data excluded. Not native 512-ppd samples or 4x4 averaging statistics.\\n\\n")
-              out.write("| Window | Valid | Bias m | MAE m | RMSE m | P95 abs m | Max abs m |\\n|---|---:|---:|---:|---:|---:|---:|\\n")
+              out.write("## SLDEM2015 bounded cross-resolution comparison\n\n")
+              out.write("Five 16x16 windows compare the 128-ppd source with the internal 128-ppd overview of the 512-ppd JP2. Raw Int16 samples; 0.5 m scale applied to differences; no-data excluded. Not native 512-ppd samples or 4x4 averaging statistics.\n\n")
+              out.write("| Window | Valid | Bias m | MAE m | RMSE m | P95 abs m | Max abs m |\n|---|---:|---:|---:|---:|---:|---:|\n")
               for r in rows:
-                  out.write(f"| {r['site']} | {r['valid']} | {r['bias']:.3f} | {r['mae']:.3f} | {r['rmse']:.3f} | {r['p95']:.3f} | {r['maximum']:.3f} |\\n")
-              out.write("\\nOverview-level comparison only; no native-resolution or terrain-accuracy claim.\\n")
+                  out.write(f"| {r['site']} | {r['valid']} | {r['bias']:.3f} | {r['mae']:.3f} | {r['rmse']:.3f} | {r['p95']:.3f} | {r['maximum']:.3f} |\n")
+              out.write("\nOverview-level comparison only; no native-resolution or terrain-accuracy claim.\n")
           PY
