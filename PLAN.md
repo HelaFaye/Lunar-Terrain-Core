@@ -13,22 +13,23 @@ Maintain a small, reusable lunar observer/camera/terrain geometry core, independ
 - Stable closest-approach / impact-parameter sphere intersections implemented in camera and SLDEM ray paths, with distant-observer regression tests.
 - Isolated, manual SLDEM2015 global 512-ppd acquisition completed; all six source products passed byte-count and SHA-256 checks, and the cache was saved.
 - The merged 512-ppd metadata/sample gate passed against the restored cache: PDS/GDAL assertions, checksum checks, and an 8x8 decode all succeeded.
+- PR #5 merged the separate manual 128-ppd reduced-data workflow; its five-job Python/SpiceyPy CI passed.
 
 ## Qualification backlog
 
-1. Independently review provenance, licensing, and privacy before a release/tag.
-2. Run the new manual 128-ppd reduced-data workflow on `main`; inspect the official label/AUX metadata, verify JP2 headers, and decode a bounded sample.
-3. Compare 128-ppd PDS scaling and no-data declarations with the 512-ppd product before using the reduced raster in shared geometry fixtures.
-4. Implement and test raster no-data/quality masks and interpolation without mixing invalid samples. Quality-map longitude registration remains unresolved.
-5. Execute a verified SPICE kernel set and record file hashes and frame/time coverage.
-6. Validate frame transformations and camera pose against independent reference cases.
-7. Develop uncertainty propagation and full-frame acceleration only when justified.
+1. Run the manual 128-ppd reduced-data workflow on `main`; inspect the official label/AUX metadata, verify JP2 headers, and decode a bounded sample.
+2. Compare 128-ppd PDS scaling and no-data declarations with the 512-ppd product before using the reduced raster in shared geometry fixtures.
+3. Implement and test raster no-data/quality masks and interpolation without mixing invalid samples. Quality-map longitude registration remains unresolved.
+4. Execute a verified SPICE kernel set and record file hashes and frame/time coverage.
+5. Validate frame transformations and camera pose against independent reference cases.
+6. Develop uncertainty propagation and full-frame acceleration only when justified.
+7. Independently review provenance, licensing, and privacy before a release/tag.
 
 ## Reduced-data CI profile
 
 The official archive publishes a global 128-ppd JP2 (495,358,026 bytes), its PDS label (5,035 bytes), and auxiliary XML (2,713 bytes). The 128-ppd raster is about 9.1% of the 512-ppd raster's compressed size; the official 256-ppd raster is 1,664,615,694 bytes.
 
-A separate manual workflow, `.github/workflows/sldem2015-reduced.yml`, now defines an isolated 128-ppd cache:
+The merged manual workflow, `.github/workflows/sldem2015-reduced.yml`, defines an isolated 128-ppd cache:
 
 - Cache path: `data/sldem2015-global-128ppd/`.
 - Immutable key: `sldem2015-global-128ppd-v1`.
@@ -37,7 +38,7 @@ A separate manual workflow, `.github/workflows/sldem2015-reduced.yml`, now defin
 - GDAL checks the expected JP2 driver, raster dimensions, Int16 band, and global 128-ppd geotransform, then decodes only an 8x8 window.
 - The workflow is manual and main-only; it does not run during pull requests or routine pushes.
 
-The workflow file is proposed but has not yet been run. Its metadata and decode assertions are an initial inspection gate, not proof of PDS scaling correctness or terrain-intersection accuracy. The 128-ppd product is an official lower-resolution source product, not a locally resampled substitute for 512-ppd qualification.
+PR #5 merged as `3a3fa02368bc7db722ecea57b69ac57a5c7055f7` after all five CI jobs passed. The manual dataset workflow has not yet been dispatched. Its metadata and decode assertions are an initial inspection gate, not proof of PDS scaling correctness or terrain-intersection accuracy. The 128-ppd product is an official lower-resolution source product, not a locally resampled substitute for 512-ppd qualification.
 
 Keep full global 512-ppd data for explicitly selected high-resolution qualification. If a high-resolution regional case is needed, evaluate an official 512-ppd tile and its metadata. Do not create resampled derivatives until their scientific semantics and reproducibility are tested. Keep distinct immutable cache keys for distinct source bundles.
 
