@@ -21,6 +21,8 @@ The first/last pixel centres are half a pixel inside the geographic bounds. Equa
 
 ## Radius and decoder contract
 
+The inspected auxiliary XML declares `-32768` as the elevation band no-data value. The adapter rejects that exact raw sentinel before applying the scale/offset; a raster reader must also mask any additional PDS special values before interpolation. Never interpolate across invalid samples or pass a no-data sentinel to the radial ray marcher.
+
 ```text
 radius_m = raw_sample * 0.5 + 1,737,400
 radial_height_m = raw_sample * 0.5
