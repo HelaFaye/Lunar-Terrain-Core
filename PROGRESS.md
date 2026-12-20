@@ -123,3 +123,14 @@
 - On a same-run retry, the workflow downloads existing window artifacts and skips completed windows; it recomputes only missing windows. This avoids five independent 5.9-GB cache restores. A fresh dispatch is a new run and does not reuse prior result artifacts.
 - The aggregate validates exact five-window coverage, schema/algorithm version, common source fingerprint, finite metrics, and positive sample counts before publishing the summary.
 - CI and manual workflow behaviour remain pending. No new comparison metrics or scientific qualification are claimed by this implementation yet.
+
+
+## 2026-12-20 — resumable overview comparison verified; restoration queue specified
+
+- Main-branch manual run [50569922555](https://github.com/HelaFaye/Lunar-Terrain-Core/actions/runs/50569922555) completed successfully on commit `ad941fbd5dce3c1c5e47944215f5b0381aefe76f`.
+- Both cached source bundles restored and passed size, SHA-256, and manifest verification. All five 16×16 comparison windows completed; each checkpoint artifact uploaded; aggregate validation confirmed exact coverage and one common source fingerprint.
+- 1,280 paired samples were valid. Metrics remain an overview-level comparison of the official 128-ppd raster against the 128-ppd internal overview of the 512-ppd JP2, not native 512-ppd, 4×4 footprint, registration, or terrain-accuracy qualification.
+- Added a downstream priority-aware restoration scheduling contract to `docs/MULTI_ENGINE_RECONSTRUCTION.md` and recorded the milestone in `PLAN.md`.
+- The design preserves immutable canonical sequence independently from run priority; defines deterministic selection/tie-breaking, dependency-aware preview and render stages, per-engine targets, fairness, failure isolation, fingerprinted atomic checkpoints, durable-storage boundaries, resource controls, and acceptance tests.
+- Repository boundary remains explicit: no 48-image inventory, source photos, EXIF, observation ledger, private priorities, scheduler implementation, or engine worker is added to this public geometry core. The scheduler and image-specific workflows belong in a separately controlled reconstruction project.
+- Documentation change is proposed for review; CI and merge status are pending.
