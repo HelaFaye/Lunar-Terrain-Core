@@ -24,15 +24,16 @@
 - Pull request #1 passed the Python 3.10–3.13 matrix and optional SpiceyPy contract, then merged to `main` as `fba36fd7b6809b21ce7f7e5bb2a7a8973559ef2e`.
 - These tests establish numerical behavior only; they do not qualify real SPICE kernels or terrain rasters.
 
-## SLDEM2015 global acquisition pipeline — merged, not yet executed
+## SLDEM2015 global acquisition pipeline — acquisition and cache save verified
 
 - Pull request #2 merged to `main` as `4c7dd2ce0936cbb48f53028d4f0f81ed5fea7e00`.
-- Added a manually dispatched workflow for the official global 512-ppd JP2, its PDS3 label and auxiliary XML, and the global data-quality raster with its metadata.
-- Acquisition is isolated from ordinary tests and is not triggered by pushes or pull requests.
-- The workflow checks upstream byte counts, records SHA-256 hashes and source URLs, and stores a manifest with the dataset in a versioned cache.
-- The cache key is `sldem2015-global-512ppd-v1`; future workflows can restore the same key.
-- The workflow has not been dispatched. The connected GitHub toolset provides read access to Actions but no workflow-dispatch write operation; no metered browser automation or paid service was invoked. The owner can start it manually from the workflow page on `main`.
-- No raster has been downloaded or decoded.
+- Manual acquisition run [50556954115](https://github.com/HelaFaye/Lunar-Terrain-Core/actions/runs/50556954115) completed successfully on `main` at `59cfbc1cee30874db4c9c298681323a83c954650`.
+- All six downloaded source products matched the archive's expected byte counts. SHA-256 verification passed for all six products; the generated manifest parsed successfully.
+- The cache action reported `Cache saved with key: sldem2015-global-512ppd-v1`. Cache packaging completed successfully.
+- Global elevation JP2 SHA-256: `1ee8581276c8554b636874c0b9f8b3fe2e2971ce75a85bdd5d8f62b89c5219fb`.
+- The run downloaded the 5,463,941,625-byte elevation JP2 in approximately 2 minutes 38 seconds at a logged average of about 32.9 MB/s. Cache packaging then completed.
+- The first run did not decode the raster or inspect its PDS metadata. The successful result establishes acquisition and cache integrity only, not geospatial or scientific correctness.
+- A follow-up workflow change is proposed to restore the existing cache, print the PDS labels/AUX XML, inspect both JP2 headers with GDAL, and decode only an 8x8 elevation window. This avoids a second dataset download and does not publish the raster as an artifact.
 
 ## Preliminary reduced-cache assessment
 
@@ -44,15 +45,15 @@
 ## Evidence boundaries
 
 - No real SPICE kernel set has been downloaded, hashed, or executed.
-- No SLDEM2015 raster has been downloaded or decoded.
-- No JP2 decoder, PDS no-data/quality mask, or raster interpolation implementation is included.
+- SLDEM2015 source files are now cached and have passed size/hash checks, but no raster has yet been decoded and no real terrain geometry is qualified.
+- No JP2 decoder integration, PDS no-data/quality mask, or raster interpolation implementation is included.
 - No source photograph, EXIF, image registration, camera pose fit, or real-data ray intersection has been performed.
 - Passing CI validates synthetic fixtures and one SpiceyPy coordinate-conversion contract only; it is not scientific registration or real-terrain qualification.
 
 ## Remaining gates
 
 1. Independently review the public tree's provenance, licensing, and privacy boundary before creating a release/tag.
-2. Dispatch the full dataset acquisition workflow on `main`, then verify the acquired products and inspect PDS/JP2 metadata.
+2. Restore the existing full dataset cache and inspect PDS/JP2 metadata and a bounded decoded sample.
 3. Inspect the official 128-ppd product labels and determine the minimum reduced cache set for routine CI.
 4. Verify decoder scaling behavior and invalid/no-data masks.
 5. Execute against a verified local SPICE kernel set and record hashes/coverage.
