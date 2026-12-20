@@ -42,6 +42,7 @@ jobs:
           token: ${{ secrets.VALIDATION_SOURCE_READ_TOKEN }}
           ref: ${{ inputs.source_sha }}
           path: source
+          fetch-depth: 1
           sparse-checkout: |
             moonhues_queue.py
             moonhues_state.py
