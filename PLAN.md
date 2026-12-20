@@ -11,31 +11,35 @@ Maintain a small, reusable lunar observer/camera/terrain geometry core, independ
 - Camera projection, SPICE observer geometry, SLDEM2015 grid/radius mapping, and sparse ray reference implementation added.
 - Synthetic tests and least-privilege, SHA-pinned CI added; all five jobs in the corrected CI run passed.
 - Stable closest-approach / impact-parameter sphere intersections implemented in camera and SLDEM ray paths, with distant-observer regression tests.
-- Isolated, manual SLDEM2015 global 512-ppd acquisition completed successfully; all six source products passed byte-count and SHA-256 checks, and the cache was saved.
+- Isolated, manual SLDEM2015 global 512-ppd acquisition completed; all six source products passed byte-count and SHA-256 checks, and the cache was saved.
+- The merged 512-ppd metadata/sample gate passed against the restored cache: PDS/GDAL assertions, checksum checks, and an 8x8 decode all succeeded.
 
 ## Qualification backlog
 
 1. Independently review provenance, licensing, and privacy before a release/tag.
-2. Run the merged deterministic 512-ppd metadata/sample gate manually against the restored cache; keep the quality-map longitude convention unresolved until reconciled.
-3. Inspect the official 128-ppd product labels and JP2 headers, then establish the minimum reduced cache set for routine real-raster CI.
-4. Implement and test raster no-data/quality masks and interpolation without mixing invalid samples.
-6. Execute a verified SPICE kernel set and record file hashes and frame/time coverage.
-7. Validate frame transformations and camera pose against independent reference cases.
-8. Develop uncertainty propagation and full-frame acceleration only when justified.
+2. Run the new manual 128-ppd reduced-data workflow on `main`; inspect the official label/AUX metadata, verify JP2 headers, and decode a bounded sample.
+3. Compare 128-ppd PDS scaling and no-data declarations with the 512-ppd product before using the reduced raster in shared geometry fixtures.
+4. Implement and test raster no-data/quality masks and interpolation without mixing invalid samples. Quality-map longitude registration remains unresolved.
+5. Execute a verified SPICE kernel set and record file hashes and frame/time coverage.
+6. Validate frame transformations and camera pose against independent reference cases.
+7. Develop uncertainty propagation and full-frame acceleration only when justified.
 
-## Reduced-data CI candidate
+## Reduced-data CI profile
 
-The official archive also publishes a global 128-ppd JP2 product (495,358,026 bytes), compared with 5,463,941,625 bytes for the global 512-ppd JP2. The 128-ppd file is about 9.1% of the 512-ppd file size. The 256-ppd global product is 1,664,615,694 bytes.
+The official archive publishes a global 128-ppd JP2 (495,358,026 bytes), its PDS label (5,035 bytes), and auxiliary XML (2,713 bytes). The 128-ppd raster is about 9.1% of the 512-ppd raster's compressed size; the official 256-ppd raster is 1,664,615,694 bytes.
 
-Candidate approach, pending inspection of the acquired PDS labels and actual cache behavior:
+A separate manual workflow, `.github/workflows/sldem2015-reduced.yml`, now defines an isolated 128-ppd cache:
 
-- Use the official 128-ppd product as the default real-raster integration fixture for grid mapping, PDS/JP2 decoding, and coarse terrain-ray tests.
-- Make the quality raster and its label/auxiliary metadata an optional companion cache for tests that exercise quality/no-data handling.
-- Reserve full global 512-ppd data for explicitly selected high-resolution qualification.
-- If a high-resolution regional case is needed, evaluate one official 512-ppd tile and its metadata rather than restoring the global mosaic.
-- Keep each profile under a distinct immutable cache key; do not create resampled derivatives until their scientific semantics and reproducibility are tested.
+- Cache path: `data/sldem2015-global-128ppd/`.
+- Immutable key: `sldem2015-global-128ppd-v1`.
+- Only the official 128-ppd elevation JP2, its PDS label, and AUX XML are included; the unresolved quality raster is excluded.
+- Cache miss downloads are size-checked, SHA-256 hashed, and recorded in a manifest. Cache restores recheck sizes and hashes.
+- GDAL checks the expected JP2 driver, raster dimensions, Int16 band, and global 128-ppd geotransform, then decodes only an 8x8 window.
+- The workflow is manual and main-only; it does not run during pull requests or routine pushes.
 
-The 128-ppd candidate is an official lower-resolution product, not a downsampled substitute for 512-ppd validation. No reduced cache or workflow has been created yet.
+The workflow file is proposed but has not yet been run. Its metadata and decode assertions are an initial inspection gate, not proof of PDS scaling correctness or terrain-intersection accuracy. The 128-ppd product is an official lower-resolution source product, not a locally resampled substitute for 512-ppd qualification.
+
+Keep full global 512-ppd data for explicitly selected high-resolution qualification. If a high-resolution regional case is needed, evaluate an official 512-ppd tile and its metadata. Do not create resampled derivatives until their scientific semantics and reproducibility are tested. Keep distinct immutable cache keys for distinct source bundles.
 
 ## Publication boundary
 
