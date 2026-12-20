@@ -44,6 +44,7 @@ class Sldem2015GridSpec:
     easternmost_longitude_deg: float = 180.0
     reference_radius_m: float = 1_737_400.0
     scaling_factor_m: float = 0.5
+    no_data_value: float = -32768.0
     coordinate_system_name: str = "MEAN EARTH/POLAR AXIS OF DE421"
     spice_frame_alias: str = "MOON_ME"
 
@@ -56,6 +57,8 @@ class Sldem2015GridSpec:
             raise ValueError("reference radius must be finite and positive")
         if not math.isfinite(self.scaling_factor_m) or self.scaling_factor_m <= 0:
             raise ValueError("scaling factor must be finite and positive")
+        if not math.isfinite(self.no_data_value):
+            raise ValueError("no-data value must be finite")
 
     def pixel_to_selenographic(
         self,
@@ -123,6 +126,8 @@ class Sldem2015GridSpec:
     def raw_sample_to_radius_m(self, raw_sample: float) -> float:
         """Apply PDS3 raw*scale+offset; caller must mask no-data/invalid codes first."""
         _finite(raw_sample, "raw sample")
+        if raw_sample == self.no_data_value:
+            raise ValueError("raw sample is the SLDEM2015 no-data sentinel")
         radius = self.reference_radius_m + raw_sample * self.scaling_factor_m
         if radius <= 0:
             raise ValueError("scaled lunar radius must be positive")
