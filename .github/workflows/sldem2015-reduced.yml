@@ -22,7 +22,7 @@ jobs:
         uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
         with:
           path: data/sldem2015-global-128ppd/
-          key: sldem2015-global-128ppd-v1
+          key: sldem2015-global-128ppd-v2
 
       - name: Check free disk space before acquisition
         if: steps.dataset-cache.outputs.cache-hit != 'true'
@@ -51,10 +51,22 @@ jobs:
           for product in "${products[@]}"; do
             filename="${product%%:*}"
             expected_bytes="${product##*:}"
-            curl --fail --location --retry 5 --retry-all-errors --retry-delay 10 \
-              "$base_url/$filename" --output "$dataset_dir/$filename"
-            actual_bytes="$(stat -c '%s' "$dataset_dir/$filename")"
-            test "$actual_bytes" = "$expected_bytes"
+            source_url="$base_url/$filename"
+            partial_path="$dataset_dir/$filename.part"
+            echo "Downloading $filename ($expected_bytes bytes) from $source_url"
+            rm -f "$partial_path"
+            curl --fail --location --show-error --progress-bar \
+              --connect-timeout 20 --max-time 120 \
+              --speed-limit 65536 --speed-time 30 \
+              --retry 2 --retry-all-errors --retry-delay 5 --retry-max-time 180 \
+              "$source_url" --output "$partial_path"
+            actual_bytes="$(stat -c '%s' "$partial_path")"
+            if [ "$actual_bytes" != "$expected_bytes" ]; then
+              echo "Size mismatch for $filename: expected $expected_bytes bytes, got $actual_bytes"
+              exit 1
+            fi
+            mv "$partial_path" "$dataset_dir/$filename"
+            echo "Verified transfer size for $filename: $actual_bytes bytes"
           done
           (
             cd "$dataset_dir"
