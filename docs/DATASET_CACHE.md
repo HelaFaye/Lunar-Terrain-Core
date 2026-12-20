@@ -38,7 +38,7 @@ The official [archive index](https://imbrium.mit.edu/DATA/SLDEM2015/GLOBAL/JP2/)
 
 The raster is about 9.1% of the 512-ppd elevation JP2's compressed size. The official 256-ppd global raster is 1,664,615,694 bytes. The 128-ppd product is a publisher-provided resolution, not a locally resampled derivative.
 
-A separate manual-only workflow, `.github/workflows/sldem2015-reduced.yml`, is proposed on branch `ci/sldem2015-128ppd-cache`. It uses:
+The merged manual-only workflow, `.github/workflows/sldem2015-reduced.yml`, uses:
 
 - Cache path: `data/sldem2015-global-128ppd/`.
 - Immutable key: `sldem2015-global-128ppd-v1`.
@@ -47,7 +47,7 @@ A separate manual-only workflow, `.github/workflows/sldem2015-reduced.yml`, is p
 - GDAL header assertions for JP2OpenJPEG, 46,080 × 15,360 Int16 dimensions, and the expected 128-ppd global geotransform.
 - A bounded 8x8 sample decode; no full-raster decode or artifact upload.
 
-The workflow is main-only and must be manually run after the change is merged. It has not yet acquired or inspected the product. Its first run will download approximately 495 MB plus metadata, then save the reduced cache. Review the printed PDS label/AUX output before promoting assumptions about scale or no-data into tests.
+The workflow is main-only and must be manually dispatched. It has not yet acquired or inspected the product. Its first run will download approximately 495 MB plus metadata, then save the reduced cache. Review the printed PDS label/AUX output before promoting assumptions about scale or no-data into tests.
 
 ## Quality raster registration caveat
 
