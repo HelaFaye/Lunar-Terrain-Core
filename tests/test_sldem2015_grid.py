@@ -1,7 +1,7 @@
 import math
 import unittest
 
-from lunar_terrain_core.sldem2015 import SLDEM2015_512, Sldem2015GridSpec
+from lunar_terrain_core.sldem2015 import SLDEM2015_128, SLDEM2015_512, Sldem2015GridSpec
 
 
 class Sldem2015GridTests(unittest.TestCase):
@@ -41,6 +41,51 @@ class Sldem2015GridTests(unittest.TestCase):
         line, sample = self.grid.selenographic_to_pixel(0.0, 0.0)
         self.assertAlmostEqual(line, 30720.5)
         self.assertAlmostEqual(sample, 92160.5)
+
+    def test_128ppd_label_constants_and_shared_radius_encoding(self):
+        grid = SLDEM2015_128
+        self.assertEqual(grid.line_count, 15360)
+        self.assertEqual(grid.sample_count, 46080)
+        self.assertEqual(grid.map_resolution_px_per_degree, 128.0)
+        self.assertEqual(grid.line_projection_offset, 7679.5)
+        self.assertEqual(grid.sample_projection_offset, 23039.5)
+        self.assertEqual(grid.reference_radius_m, self.grid.reference_radius_m)
+        self.assertEqual(grid.scaling_factor_m, self.grid.scaling_factor_m)
+        self.assertEqual(grid.no_data_value, self.grid.no_data_value)
+
+    def test_128ppd_pixel_footprints_register_to_four_by_four_512ppd_blocks(self):
+        coarse = SLDEM2015_128
+        fine = self.grid
+        for line, sample in [(1, 1), (1, 46080), (7680, 23040), (15360, 46080)]:
+            first_line, last_line, first_sample, last_sample = (
+                coarse.pixel_block_in_finer_grid(line, sample, fine)
+            )
+            self.assertEqual(last_line - first_line + 1, 4)
+            self.assertEqual(last_sample - first_sample + 1, 4)
+            coarse_center = coarse.pixel_to_selenographic(line, sample)
+            fine_block_centers = [
+                fine.pixel_to_selenographic(row, col)
+                for row in (first_line, last_line)
+                for col in (first_sample, last_sample)
+            ]
+            mean_latitude = sum(point.latitude_deg for point in fine_block_centers) / 4
+            mean_longitude = sum(point.longitude_deg_east for point in fine_block_centers) / 4
+            self.assertAlmostEqual(mean_latitude, coarse_center.latitude_deg, places=12)
+            self.assertAlmostEqual(mean_longitude, coarse_center.longitude_deg_east, places=12)
+
+    def test_cross_resolution_mapping_rejects_incompatible_grids(self):
+        incompatible = Sldem2015GridSpec(
+            line_count=61440, sample_count=184320,
+            map_resolution_px_per_degree=512.0,
+            westernmost_longitude_deg=-179.0,
+        )
+        with self.assertRaisesRegex(ValueError, "identical geographic bounds"):
+            SLDEM2015_128.pixel_block_in_finer_grid(1, 1, incompatible)
+        with self.assertRaisesRegex(ValueError, "integer multiple"):
+            SLDEM2015_128.pixel_block_in_finer_grid(1, 1, Sldem2015GridSpec(
+                line_count=10000, sample_count=30000,
+                map_resolution_px_per_degree=300.0,
+            ))
 
     def test_raw_sample_scaling_and_reference_radius(self):
         self.assertAlmostEqual(self.grid.raw_sample_to_radius_m(0), 1737400.0)

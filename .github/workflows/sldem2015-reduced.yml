@@ -160,6 +160,24 @@ jobs:
           assert info["bands"][0]["type"] == "Int16"
           expected = [-180.0, 1.0 / 128.0, 0.0, 60.0, 0.0, -1.0 / 128.0]
           assert all(abs(a - b) < 1e-12 for a, b in zip(info["geoTransform"], expected))
+          import re
+          label = Path("data/sldem2015-global-128ppd/SLDEM2015_128_60S_60N_000_360_JP2.LBL").read_text(encoding="utf-8")
+          aux = Path("data/sldem2015-global-128ppd/SLDEM2015_128_60S_60N_000_360_AUX.XML").read_text(encoding="utf-8")
+          declarations = (
+              r"MAP_RESOLUTION\s*=\s*128 <pix/deg>",
+              r"LINE_LAST_PIXEL\s*=\s*15360",
+              r"SAMPLE_LAST_PIXEL\s*=\s*46080",
+              r"LINE_PROJECTION_OFFSET\s*=\s*7679\.5",
+              r"SAMPLE_PROJECTION_OFFSET\s*=\s*23039\.5",
+              r"SCALING_FACTOR\s*=\s*0\.5",
+              r"OFFSET\s*=\s*1737400\.",
+              r'COORDINATE_SYSTEM_NAME\s*=\s*"MEAN EARTH/POLAR AXIS OF DE421"',
+          )
+          for declaration in declarations:
+              assert re.search(declaration, label), f"missing 128-ppd PDS declaration: {declaration}"
+          assert "<NoDataValue>-3.27680000000000E+04</NoDataValue>" in aux
+          print("128-ppd PDS scale, radius offset, no-data, dimensions, offsets, and frame assertions passed.")
+
           sample = subprocess.run(
               ["gdal_translate", "-q", "-of", "XYZ", "-srcwin", "0", "0", "8", "8",
                "data/sldem2015-global-128ppd/SLDEM2015_128_60S_60N_000_360.JP2", "/vsistdout/"],

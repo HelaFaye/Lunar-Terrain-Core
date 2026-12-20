@@ -13,17 +13,17 @@ Maintain a small, reusable lunar observer/camera/terrain geometry core, independ
 - Stable closest-approach / impact-parameter sphere intersections implemented in camera and SLDEM ray paths, with distant-observer regression tests.
 - Isolated, manual SLDEM2015 global 512-ppd acquisition completed; all six source products passed byte-count and SHA-256 checks, and the cache was saved.
 - The merged 512-ppd metadata/sample gate passed against the restored cache: PDS/GDAL assertions, checksum checks, and an 8x8 decode all succeeded.
-- PR #5 merged the separate manual 128-ppd reduced-data workflow; its five-job Python/SpiceyPy CI passed.
+- The manual 128-ppd workflow completed successfully on `main` in run [50560039255](https://github.com/HelaFaye/Lunar-Terrain-Core/actions/runs/50560039255): all three files passed size/hash checks, PDS/GDAL metadata was inspected, an 8x8 window decoded, and the v2 cache was saved.
+- The inspected 128- and 512-ppd PDS labels agree on 0.5 m scale, 1,737,400 m radius offset, `-32768` no-data, DE421 Mean Earth frame, and common ±60° / ±180° coverage.
 
 ## Qualification backlog
 
-1. Manually dispatch the hardened 128-ppd reduced-data workflow on `main`; inspect the official label/AUX metadata, verify JP2 headers, and decode a bounded sample.
-2. Compare 128-ppd PDS scaling and no-data declarations with the 512-ppd product before using the reduced raster in shared geometry fixtures.
-3. Implement and test raster no-data/quality masks and interpolation without mixing invalid samples. Quality-map longitude registration remains unresolved.
-4. Execute a verified SPICE kernel set and record file hashes and frame/time coverage.
-5. Validate frame transformations and camera pose against independent reference cases.
-6. Develop uncertainty propagation and full-frame acceleration only when justified.
-7. Independently review provenance, licensing, and privacy before a release/tag.
+1. Complete cross-resolution source-value comparison on representative windows from both cached rasters; distinguish observed differences from a claim that 128-ppd pixels are 4x4 means.
+2. Implement and test raster no-data masks and interpolation without mixing invalid samples. Quality-map longitude registration remains unresolved.
+3. Execute a verified SPICE kernel set and record file hashes and frame/time coverage.
+4. Validate frame transformations and camera pose against independent reference cases.
+5. Develop uncertainty propagation and full-frame acceleration only when justified.
+6. Independently review provenance, licensing, and privacy before a release/tag.
 
 ## Reduced-data CI profile
 
@@ -36,9 +36,9 @@ The merged manual workflow, `.github/workflows/sldem2015-reduced.yml`, defines a
 - Only the official 128-ppd elevation JP2, its PDS label, and AUX XML are included; the unresolved quality raster is excluded.
 - Cache miss downloads are size-checked, SHA-256 hashed, and recorded in a manifest. Cache restores recheck sizes and hashes.
 - GDAL checks the expected JP2 driver, raster dimensions, Int16 band, and global 128-ppd geotransform, then decodes only an 8x8 window.
-- The workflow is manual and main-only; it does not run during pull requests or routine pushes. Downloads use a 20-second connection timeout, 120-second per-attempt transfer timeout, a 64 KiB/s low-speed cutoff over 30 seconds, two bounded retries, visible per-file progress, temporary `.part` files, and an atomic rename only after expected byte count validation. The cache key is v2; the prior v1 run remains isolated from the revised cache writer.
+- The workflow is manual and main-only; it does not run during pull requests or routine pushes. Downloads use a 20-second connection timeout, 120-second per-attempt transfer timeout, a 64 KiB/s low-speed cutoff over 30 seconds, two bounded retries, visible per-file progress, temporary `.part` files, and an atomic rename only after expected byte count validation. The cache key is v2; the prior v1 run remains isolated from the revised cache writer. The workflow also asserts PDS scale, radius offset, no-data, dimensions, projection offsets, and frame declarations.
 
-PR #5 merged as `3a3fa02368bc7db722ecea57b69ac57a5c7055f7` after all five CI jobs passed. Initial manual run [50558812604](https://github.com/HelaFaye/Lunar-Terrain-Core/actions/runs/50558812604) remained on the 128-ppd download step beyond seven minutes; GitHub's job-log endpoint returned `BlobNotFound`, so transfer progress and retry state could not be diagnosed. This run is not yet verified as successful or failed. The revised workflow hardening merged in PR #6 as `6948caecf1e3991e5365f0853fecd40af4e8d7eb` after all five CI jobs passed in run [50559626191](https://github.com/HelaFaye/Lunar-Terrain-Core/actions/runs/50559626191); its metadata and decode assertions remain an initial inspection gate, not proof of PDS scaling correctness or terrain-intersection accuracy. The 128-ppd product is an official lower-resolution source product, not a locally resampled substitute for 512-ppd qualification.
+PR #5 merged as `3a3fa02368bc7db722ecea57b69ac57a5c7055f7`; PR #6 download hardening merged as `6948caecf1e3991e5365f0853fecd40af4e8d7eb`. The first manual attempt [50558812604](https://github.com/HelaFaye/Lunar-Terrain-Core/actions/runs/50558812604) was later cancelled. The hardened run [50560039255](https://github.com/HelaFaye/Lunar-Terrain-Core/actions/runs/50560039255) completed successfully: three products passed size/SHA checks, GDAL 3.12.2 opened the 46,080 × 15,360 Int16 JP2, the 8x8 decode passed, and cache `sldem2015-global-128ppd-v2` was saved. Its PDS label confirms scale 0.5 m, offset 1,737,400 m, 128 ppd, offsets 7,679.5 / 23,039.5, DE421 ME frame; AUX XML declares `-32768` no-data. The workflow inspected and decoded bounded data only; it does not establish terrain accuracy. The 128-ppd product is an official lower-resolution source product, not a locally resampled substitute for 512-ppd qualification.
 
 Keep full global 512-ppd data for explicitly selected high-resolution qualification. If a high-resolution regional case is needed, evaluate an official 512-ppd tile and its metadata. Do not create resampled derivatives until their scientific semantics and reproducibility are tested. Keep distinct immutable cache keys for distinct source bundles.
 
