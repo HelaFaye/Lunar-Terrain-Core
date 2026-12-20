@@ -1,0 +1,160 @@
+name: SLDEM2015 reduced 128-ppd dataset
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sldem2015-global-128ppd
+  cancel-in-progress: false
+
+jobs:
+  acquire-inspect-global-128ppd:
+    name: Acquire and inspect global 128-ppd SLDEM2015
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Restore or reserve the reduced dataset cache
+        id: dataset-cache
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: data/sldem2015-global-128ppd/
+          key: sldem2015-global-128ppd-v1
+
+      - name: Check free disk space before acquisition
+        if: steps.dataset-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          available_bytes="$(df -B1 --output=avail "$GITHUB_WORKSPACE" | tail -n 1 | tr -d ' ')"
+          required_bytes=2000000000
+          if [ "$available_bytes" -lt "$required_bytes" ]; then
+            echo "Insufficient free disk space: ${available_bytes} bytes available; ${required_bytes} required."
+            exit 1
+          fi
+
+      - name: Download official 128-ppd source products on cache miss
+        if: steps.dataset-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          base_url="https://imbrium.mit.edu/DATA/SLDEM2015/GLOBAL/JP2"
+          dataset_dir="data/sldem2015-global-128ppd"
+          mkdir -p "$dataset_dir"
+          products=(
+            "SLDEM2015_128_60S_60N_000_360.JP2:495358026"
+            "SLDEM2015_128_60S_60N_000_360_JP2.LBL:5035"
+            "SLDEM2015_128_60S_60N_000_360_AUX.XML:2713"
+          )
+          for product in "${products[@]}"; do
+            filename="${product%%:*}"
+            expected_bytes="${product##*:}"
+            curl --fail --location --retry 5 --retry-all-errors --retry-delay 10 \
+              "$base_url/$filename" --output "$dataset_dir/$filename"
+            actual_bytes="$(stat -c '%s' "$dataset_dir/$filename")"
+            test "$actual_bytes" = "$expected_bytes"
+          done
+          (
+            cd "$dataset_dir"
+            sha256sum \
+              SLDEM2015_128_60S_60N_000_360.JP2 \
+              SLDEM2015_128_60S_60N_000_360_JP2.LBL \
+              SLDEM2015_128_60S_60N_000_360_AUX.XML > SHA256SUMS
+          )
+          python - <<'PY'
+          import hashlib
+          import json
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          directory = Path("data/sldem2015-global-128ppd")
+          names = {
+              "SLDEM2015_128_60S_60N_000_360.JP2": 495358026,
+              "SLDEM2015_128_60S_60N_000_360_JP2.LBL": 5035,
+              "SLDEM2015_128_60S_60N_000_360_AUX.XML": 2713,
+          }
+          base = "https://imbrium.mit.edu/DATA/SLDEM2015/GLOBAL/JP2"
+          products = []
+          for filename, expected_bytes in names.items():
+              path = directory / filename
+              digest = hashlib.sha256()
+              with path.open("rb") as stream:
+                  for chunk in iter(lambda: stream.read(8 * 1024 * 1024), b""):
+                      digest.update(chunk)
+              products.append({
+                  "filename": filename,
+                  "source_url": f"{base}/{filename}",
+                  "bytes": path.stat().st_size,
+                  "expected_bytes": expected_bytes,
+                  "sha256": digest.hexdigest(),
+              })
+          manifest = {
+              "dataset": "SLDEM2015 official global 128 pixels per degree elevation raster",
+              "products": products,
+              "acquired_utc": datetime.now(timezone.utc).isoformat(),
+              "integrity_note": "SHA-256 values are computed at acquisition and checked on cache restore; they are not publisher-signed checksums.",
+              "citation": "Barker et al., Icarus 273 (2016), 346-355, doi:10.1016/j.icarus.2015.07.039",
+          }
+          (directory / "manifest.json").write_text(
+              json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
+          )
+          PY
+
+      - name: Verify cached or newly acquired reduced dataset
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd data/sldem2015-global-128ppd
+          test "$(stat -c '%s' SLDEM2015_128_60S_60N_000_360.JP2)" = "495358026"
+          test "$(stat -c '%s' SLDEM2015_128_60S_60N_000_360_JP2.LBL)" = "5035"
+          test "$(stat -c '%s' SLDEM2015_128_60S_60N_000_360_AUX.XML)" = "2713"
+          sha256sum --check SHA256SUMS
+          python -m json.tool manifest.json >/dev/null
+          cat manifest.json
+
+      - name: Install bounded JP2 inspection tools
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y gdal-bin
+
+      - name: Inspect 128-ppd PDS metadata and bounded raster sample
+        shell: bash
+        run: |
+          set -euo pipefail
+          dataset_dir="data/sldem2015-global-128ppd"
+          cat "$dataset_dir/SLDEM2015_128_60S_60N_000_360_JP2.LBL"
+          cat "$dataset_dir/SLDEM2015_128_60S_60N_000_360_AUX.XML"
+          gdalinfo --version
+          gdalinfo -json "$dataset_dir/SLDEM2015_128_60S_60N_000_360.JP2" > /tmp/sldem-128-gdalinfo.json
+          python - <<'PY'
+          import json
+          import subprocess
+          from pathlib import Path
+
+          info = json.loads(Path("/tmp/sldem-128-gdalinfo.json").read_text(encoding="utf-8"))
+          print(json.dumps({
+              "driver": info.get("driverShortName"),
+              "size": info.get("size"),
+              "coordinateSystem": info.get("coordinateSystem"),
+              "geoTransform": info.get("geoTransform"),
+              "metadata": info.get("metadata"),
+              "bands": info.get("bands"),
+          }, indent=2))
+          assert info["driverShortName"] == "JP2OpenJPEG"
+          assert info["size"] == [46080, 15360]
+          assert info["bands"][0]["type"] == "Int16"
+          expected = [-180.0, 1.0 / 128.0, 0.0, 60.0, 0.0, -1.0 / 128.0]
+          assert all(abs(a - b) < 1e-12 for a, b in zip(info["geoTransform"], expected))
+          sample = subprocess.run(
+              ["gdal_translate", "-q", "-of", "XYZ", "-srcwin", "0", "0", "8", "8",
+               "data/sldem2015-global-128ppd/SLDEM2015_128_60S_60N_000_360.JP2", "/vsistdout/"],
+              check=True, capture_output=True, text=True,
+          )
+          records = [line.split() for line in sample.stdout.splitlines()]
+          assert len(records) == 64, f"expected 64 decoded samples, got {len(records)}"
+          print("128-ppd JP2 header assertions and bounded 8x8 decode passed.")
+          print("\n".join(sample.stdout.splitlines()[:8]))
+          PY
