@@ -134,3 +134,13 @@
 - The design preserves immutable canonical sequence independently from run priority; defines deterministic selection/tie-breaking, dependency-aware preview and render stages, per-engine targets, fairness, failure isolation, fingerprinted atomic checkpoints, durable-storage boundaries, resource controls, and acceptance tests.
 - Repository boundary remains explicit: no 48-image inventory, source photos, EXIF, observation ledger, private priorities, scheduler implementation, or engine worker is added to this public geometry core. The scheduler and image-specific workflows belong in a separately controlled reconstruction project.
 - Documentation change is proposed for review; CI and merge status are pending.
+
+
+## 2026-12-20 — isolated synthetic contract runner proposed
+
+- Added `.github/workflows/synthetic-contract-validation.yml` on branch `ci/synthetic-downstream-validation`.
+- The workflow is manual-only, runs on this public repository's `ubuntu-latest` hosted runners, and defines Python 3.10–3.13 test jobs plus the synthetic scheduler dry run.
+- It requires a repository-scoped, read-only source token and a full commit SHA. Checkout is depth 1 and sparse-limited to three implementation modules, three synthetic unit-test files, and one synthetic JSON fixture; checkout credentials are not persisted.
+- Added `docs/SYNTHETIC_VALIDATION.md` describing the required repository secrets, dispatch contract, and evidence/security boundaries.
+- No private source, repository history, image assets, ledgers, or test artifacts have been added to this repository. No downstream validation run has occurred yet; the workflow requires the two repository secrets and a manual dispatch after the workflow is merged to the default branch.
+- The existing core CI is expected to validate the public repository change on its pull request; that result will not be represented as a downstream scheduler test.
