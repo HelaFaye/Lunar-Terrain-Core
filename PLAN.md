@@ -78,3 +78,11 @@ The aggregate still compares the official 128-ppd source to the 128-ppd internal
 - Require fingerprinted, atomic stage checkpoints and durable downstream storage. Actions artifacts are short-lived run handoff; Actions cache is not authoritative result storage.
 - Start with synthetic fixtures and dry-run scheduling, then preview-only/resume tests, then Blender reference rendering and separately gated Unity/Godot/Unreal adapters.
 - No queue implementation, image inventory, renderer worker, or image-specific data is included in this repository by this plan.
+
+
+## Isolated synthetic contract runner
+
+- Add a manual-only Actions workflow hosted by this public repository, using standard GitHub-hosted runners and a Python 3.10–3.13 matrix.
+- The workflow accepts an immutable source commit SHA and uses a narrowly scoped, read-only repository secret to fetch a depth-1 sparse snapshot of only the allowlisted synthetic implementation, test files, and fixture.
+- Keep source history, documentation, images, ledgers, photographs, and unrelated project files out of the runner checkout. No source or test artifacts are uploaded or cached.
+- This is an execution host for synthetic software checks only; it does not move downstream implementation into this repository or establish real-data/rendering qualification.
