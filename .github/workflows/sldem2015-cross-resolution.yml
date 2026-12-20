@@ -13,18 +13,9 @@ concurrency:
 jobs:
   compare:
     if: github.ref == 'refs/heads/main'
-    name: Compare ${{ matrix.site }}
+    name: Compare and checkpoint five geographic windows
     runs-on: ubuntu-latest
-    timeout-minutes: 12
-    strategy:
-      fail-fast: false
-      matrix:
-        site:
-          - equator_0E
-          - north_30_45E
-          - south_30_90W
-          - north_55_120E
-          - south_55_170E
+    timeout-minutes: 25
     steps:
       - name: Check out comparison implementation
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -79,40 +70,113 @@ jobs:
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y python3-gdal
 
-      - name: Compare bounded geographic window
-        run: |
-          /usr/bin/python3 scripts/sldem2015_overview_compare.py window \
-            --site "${{ matrix.site }}" \
-            --coarse data/sldem2015-global-128ppd/SLDEM2015_128_60S_60N_000_360.JP2 \
-            --fine data/sldem2015-global-512ppd/SLDEM2015_512_60S_60N_000_360.JP2 \
-            --source-128-sha256 "${{ steps.source.outputs.source_128 }}" \
-            --source-512-sha256 "${{ steps.source.outputs.source_512 }}" \
-            --output "results/${{ matrix.site }}.json"
-
-      - name: Upload completed window checkpoint
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: sldem-window-${{ matrix.site }}
-          path: results/${{ matrix.site }}.json
-          if-no-files-found: error
-          retention-days: 14
-
-  aggregate:
-    name: Validate and aggregate five checkpoints
-    if: github.ref == 'refs/heads/main'
-    needs: compare
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Check out aggregation implementation
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-
-      - name: Download all five completed window artifacts
+      - name: Restore completed checkpoints from this workflow run
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: sldem-window-*
           path: results
           merge-multiple: true
+          if-no-artifact-found: ignore
+
+      - name: Compare equator_0E window
+        if: hashFiles('results/equator_0E.json') == ''
+        run: |
+          /usr/bin/python3 scripts/sldem2015_overview_compare.py window \
+            --site equator_0E \
+            --coarse data/sldem2015-global-128ppd/SLDEM2015_128_60S_60N_000_360.JP2 \
+            --fine data/sldem2015-global-512ppd/SLDEM2015_512_60S_60N_000_360.JP2 \
+            --source-128-sha256 "${{ steps.source.outputs.source_128 }}" \
+            --source-512-sha256 "${{ steps.source.outputs.source_512 }}" \
+            --output results/equator_0E.json
+
+      - name: Upload equator_0E checkpoint
+        if: hashFiles('results/equator_0E.json') != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sldem-window-equator_0E
+          path: results/equator_0E.json
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Compare north_30_45E window
+        if: hashFiles('results/north_30_45E.json') == ''
+        run: |
+          /usr/bin/python3 scripts/sldem2015_overview_compare.py window \
+            --site north_30_45E \
+            --coarse data/sldem2015-global-128ppd/SLDEM2015_128_60S_60N_000_360.JP2 \
+            --fine data/sldem2015-global-512ppd/SLDEM2015_512_60S_60N_000_360.JP2 \
+            --source-128-sha256 "${{ steps.source.outputs.source_128 }}" \
+            --source-512-sha256 "${{ steps.source.outputs.source_512 }}" \
+            --output results/north_30_45E.json
+
+      - name: Upload north_30_45E checkpoint
+        if: hashFiles('results/north_30_45E.json') != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sldem-window-north_30_45E
+          path: results/north_30_45E.json
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Compare south_30_90W window
+        if: hashFiles('results/south_30_90W.json') == ''
+        run: |
+          /usr/bin/python3 scripts/sldem2015_overview_compare.py window \
+            --site south_30_90W \
+            --coarse data/sldem2015-global-128ppd/SLDEM2015_128_60S_60N_000_360.JP2 \
+            --fine data/sldem2015-global-512ppd/SLDEM2015_512_60S_60N_000_360.JP2 \
+            --source-128-sha256 "${{ steps.source.outputs.source_128 }}" \
+            --source-512-sha256 "${{ steps.source.outputs.source_512 }}" \
+            --output results/south_30_90W.json
+
+      - name: Upload south_30_90W checkpoint
+        if: hashFiles('results/south_30_90W.json') != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sldem-window-south_30_90W
+          path: results/south_30_90W.json
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Compare north_55_120E window
+        if: hashFiles('results/north_55_120E.json') == ''
+        run: |
+          /usr/bin/python3 scripts/sldem2015_overview_compare.py window \
+            --site north_55_120E \
+            --coarse data/sldem2015-global-128ppd/SLDEM2015_128_60S_60N_000_360.JP2 \
+            --fine data/sldem2015-global-512ppd/SLDEM2015_512_60S_60N_000_360.JP2 \
+            --source-128-sha256 "${{ steps.source.outputs.source_128 }}" \
+            --source-512-sha256 "${{ steps.source.outputs.source_512 }}" \
+            --output results/north_55_120E.json
+
+      - name: Upload north_55_120E checkpoint
+        if: hashFiles('results/north_55_120E.json') != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sldem-window-north_55_120E
+          path: results/north_55_120E.json
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Compare south_55_170E window
+        if: hashFiles('results/south_55_170E.json') == ''
+        run: |
+          /usr/bin/python3 scripts/sldem2015_overview_compare.py window \
+            --site south_55_170E \
+            --coarse data/sldem2015-global-128ppd/SLDEM2015_128_60S_60N_000_360.JP2 \
+            --fine data/sldem2015-global-512ppd/SLDEM2015_512_60S_60N_000_360.JP2 \
+            --source-128-sha256 "${{ steps.source.outputs.source_128 }}" \
+            --source-512-sha256 "${{ steps.source.outputs.source_512 }}" \
+            --output results/south_55_170E.json
+
+      - name: Upload south_55_170E checkpoint
+        if: hashFiles('results/south_55_170E.json') != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sldem-window-south_55_170E
+          path: results/south_55_170E.json
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Validate exact window coverage and publish summary
         run: |
