@@ -71,12 +71,13 @@ jobs:
           sudo apt-get install --no-install-recommends -y python3-gdal
 
       - name: Restore completed checkpoints from this workflow run
+        if: github.run_attempt > 1
+        continue-on-error: true
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: sldem-window-*
           path: results
           merge-multiple: true
-          if-no-artifact-found: ignore
 
       - name: Compare equator_0E window
         id: compare_equator_0E
