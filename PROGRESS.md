@@ -168,3 +168,11 @@
 - All four Python versions (3.10, 3.11, 3.12, 3.13) passed all 56 unit tests and the synthetic scheduler dry run.
 - The test matrix covers only the allowlisted Python modules, synthetic tests, and synthetic manifest from the private source repository, checked out at the exact pinned SHA using the read-only source token.
 - This is synthetic contract evidence for the SQLite/local-filesystem prototype only. It does not qualify multi-host coordination, network filesystems, object storage, power-loss durability across filesystems, renderer output, source-art rights, or production readiness.
+
+
+## 2026-12-20 — MoonHues synthetic pan-geometry validation surface
+
+- Extended the manual-only `synthetic-contract-validation` sparse allowlist with `moonhues_terrain/__init__.py`, `moonhues_terrain/geometry.py`, and `tests/test_geometry.py` from the private MoonHues source.
+- The public repository stores only workflow configuration and validation notes; the downstream code is fetched transiently at a pinned SHA with the existing read-only token. No manufacturing docs, observation ledger, source image, DEM, or other private data are checked out.
+- The existing Python 3.10–3.13 matrix and restoration-queue dry run remain intact. A manual dispatch against the exact source SHA is required after this workflow change merges.
+- This is synthetic software-contract evidence only; it does not validate lunar registration, manufacturing, physical compatibility, cosmetic safety, or source-art rights.

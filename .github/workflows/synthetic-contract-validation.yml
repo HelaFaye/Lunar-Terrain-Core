@@ -49,11 +49,14 @@ jobs:
             moonhues_checkpoint.py
             moonhues_store.py
             moonhues_artifacts.py
+            moonhues_terrain/__init__.py
+            moonhues_terrain/geometry.py
             tests/test_moonhues_checkpoint.py
             tests/test_moonhues_queue.py
             tests/test_moonhues_state.py
             tests/test_moonhues_store.py
             tests/test_moonhues_artifacts.py
+            tests/test_geometry.py
             examples/restoration-queue.synthetic.json
           sparse-checkout-cone-mode: false
           persist-credentials: false
