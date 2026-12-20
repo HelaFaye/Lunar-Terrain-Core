@@ -117,9 +117,9 @@
 ## 2026-12-19 — resumable overview comparison implementation in review
 
 - Created branch `feat/resumable-sldem-overview-windows` from `main` at `be2b0428cfeb2c4150a1112017b74db3562bb72d`; no existing branch or working tree was reset.
-- Replaced the single 25-minute comparison job with five independent geographic matrix jobs and a dependent aggregate job.
 - Added `scripts/sldem2015_overview_compare.py`: deterministic per-window reads, atomic JSON checkpoint writes, source/algorithm/grid fingerprinting, and strict aggregate validation.
 - Added standard-library tests for fingerprint changes, exact five-window aggregation, missing/duplicate windows, and mixed source fingerprints.
-- Each completed matrix job uploads a uniquely named 14-day artifact. GitHub's **Re-run failed jobs** can retry only failed windows while retaining successful jobs/artifacts from that same run. A fresh dispatch is a new run and does not reuse prior result artifacts.
-- Every matrix job independently restores the immutable 128-ppd and 512-ppd source caches and verifies all source bundle sizes, SHA-256 files, and manifests before processing.
-- Pending: execute CI, inspect the complete diff and job logs, and validate manual workflow behaviour. No new comparison metrics or scientific qualification are claimed by this implementation yet.
+- Corrected the workflow wiring after review found the original workflow had not been changed by the initial PR: the workflow now restores both large source caches once, verifies their sizes/hashes/manifests, computes five windows, and uploads each completed JSON checkpoint as a distinct 14-day artifact.
+- On a same-run retry, the workflow downloads existing window artifacts and skips completed windows; it recomputes only missing windows. This avoids five independent 5.9-GB cache restores. A fresh dispatch is a new run and does not reuse prior result artifacts.
+- The aggregate validates exact five-window coverage, schema/algorithm version, common source fingerprint, finite metrics, and positive sample counts before publishing the summary.
+- CI and manual workflow behaviour remain pending. No new comparison metrics or scientific qualification are claimed by this implementation yet.
