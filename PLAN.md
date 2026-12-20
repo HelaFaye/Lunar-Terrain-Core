@@ -32,13 +32,13 @@ The official archive publishes a global 128-ppd JP2 (495,358,026 bytes), its PDS
 The merged manual workflow, `.github/workflows/sldem2015-reduced.yml`, defines an isolated 128-ppd cache:
 
 - Cache path: `data/sldem2015-global-128ppd/`.
-- Immutable key: `sldem2015-global-128ppd-v1`.
+- Current immutable key: `sldem2015-global-128ppd-v2` (v1 is retained for provenance of the initial attempt; v2 avoids racing an in-flight v1 cache writer).
 - Only the official 128-ppd elevation JP2, its PDS label, and AUX XML are included; the unresolved quality raster is excluded.
 - Cache miss downloads are size-checked, SHA-256 hashed, and recorded in a manifest. Cache restores recheck sizes and hashes.
 - GDAL checks the expected JP2 driver, raster dimensions, Int16 band, and global 128-ppd geotransform, then decodes only an 8x8 window.
-- The workflow is manual and main-only; it does not run during pull requests or routine pushes.
+- The workflow is manual and main-only; it does not run during pull requests or routine pushes. Downloads now use connection and total-transfer timeouts, a low-speed cutoff, bounded retries, visible per-file progress, temporary `.part` files, and an atomic rename only after the expected byte count passes. The cache key was advanced to v2 so a previously dispatched v1 run cannot race the revised cache writer.
 
-PR #5 merged as `3a3fa02368bc7db722ecea57b69ac57a5c7055f7` after all five CI jobs passed. The manual dataset workflow has not yet been dispatched. Its metadata and decode assertions are an initial inspection gate, not proof of PDS scaling correctness or terrain-intersection accuracy. The 128-ppd product is an official lower-resolution source product, not a locally resampled substitute for 512-ppd qualification.
+PR #5 merged as `3a3fa02368bc7db722ecea57b69ac57a5c7055f7` after all five CI jobs passed. Initial manual run [50558812604](https://github.com/HelaFaye/Lunar-Terrain-Core/actions/runs/50558812604) remained on the 128-ppd download step beyond seven minutes; GitHub's job-log endpoint returned `BlobNotFound`, so transfer progress and retry state could not be diagnosed. This run is not yet verified as successful or failed. The revised workflow is proposed in the current hardening PR; its metadata and decode assertions remain an initial inspection gate, not proof of PDS scaling correctness or terrain-intersection accuracy. The 128-ppd product is an official lower-resolution source product, not a locally resampled substitute for 512-ppd qualification.
 
 Keep full global 512-ppd data for explicitly selected high-resolution qualification. If a high-resolution regional case is needed, evaluate an official 512-ppd tile and its metadata. Do not create resampled derivatives until their scientific semantics and reproducibility are tested. Keep distinct immutable cache keys for distinct source bundles.
 
