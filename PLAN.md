@@ -90,7 +90,7 @@ The aggregate still compares the official 128-ppd source to the 128-ppd internal
 
 ## Synthetic downstream contract harness
 
-- The manual validation harness supports explicitly allowlisted transactional-coordination and synthetic pan-geometry contract suites in addition to scheduler/state/checkpoint tests.
+- The manual validation harness supports explicitly allowlisted transactional-coordination, pan-geometry, SPICE observer, SLDEM grid, and sparse ray-intersection contract suites in addition to scheduler/state/checkpoint tests.
 - The pan-geometry suite is fetched transiently from the private source at a pinned SHA; no downstream implementation, manufacturing documentation, source imagery, or observation ledger is added to this public repository.
 - Private source is checked out only by full commit SHA with a read-only token and sparse paths; this public repository stores no downstream source, assets, records, or history.
 - Keep the harness manual-only and bounded. A successful synthetic run is software-contract evidence, not geometry, image, renderer, or product qualification.
