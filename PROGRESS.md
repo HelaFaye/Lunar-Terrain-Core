@@ -168,3 +168,13 @@
 - All four Python versions (3.10, 3.11, 3.12, 3.13) passed all 56 unit tests and the synthetic scheduler dry run.
 - The test matrix covers only the allowlisted Python modules, synthetic tests, and synthetic manifest from the private source repository, checked out at the exact pinned SHA using the read-only source token.
 - This is synthetic contract evidence for the SQLite/local-filesystem prototype only. It does not qualify multi-host coordination, network filesystems, object storage, power-loss durability across filesystems, renderer output, source-art rights, or production readiness.
+
+## 2026-12-20 — grace-aged orphan reconciliation validation
+
+- Dispatched the public manual workflow against exact MoonHues source SHA `99dde22d88f46c2a931e78050fdacb026a1601f6`: [run #9 / 50583251926](https://github.com/HelaFaye/Lunar-Terrain-Core/actions/runs/50583251926).
+- Inspected all four matrix job logs. Python 3.10, 3.11, 3.12, and 3.13 each report `Ran 62 tests` followed by `OK`, and each completes the synthetic scheduler dry run.
+- The workflow's source-configuration check passed; the repository and token values are masked in logs. The private source checkout succeeded at the exact requested SHA with depth 1, sparse paths, and `persist-credentials: false`.
+- The allowlist covers only the required MoonHues implementation modules, test modules, and synthetic JSON fixture. No private documentation, artwork, EXIF, image inventory, or repository history was copied into this public repository.
+- The current MoonHues PR #15 head is seven commits ahead of the tested SHA; compare confirms all intervening changes are documentation-only. The allowlisted code/test tree is unchanged.
+- MoonHues native private workflow runs for PRs #11, #13, #14, and #15 have failed before reporting any job steps. These are infrastructure failures, not test assertions; the public pinned-source matrix is the available successful executable evidence.
+- Scope remains synthetic software-contract validation only; no real-data, renderer, multi-host, filesystem durability, source-rights, cosmetic-safety, regulatory, or production qualification is claimed.
