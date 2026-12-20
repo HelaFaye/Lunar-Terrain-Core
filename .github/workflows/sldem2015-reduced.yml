@@ -164,14 +164,14 @@ jobs:
           label = Path("data/sldem2015-global-128ppd/SLDEM2015_128_60S_60N_000_360_JP2.LBL").read_text(encoding="utf-8")
           aux = Path("data/sldem2015-global-128ppd/SLDEM2015_128_60S_60N_000_360_AUX.XML").read_text(encoding="utf-8")
           declarations = (
-              r"MAP_RESOLUTION\\s*=\\s*128 <pix/deg>",
-              r"LINE_LAST_PIXEL\\s*=\\s*15360",
-              r"SAMPLE_LAST_PIXEL\\s*=\\s*46080",
-              r"LINE_PROJECTION_OFFSET\\s*=\\s*7679\\.5",
-              r"SAMPLE_PROJECTION_OFFSET\\s*=\\s*23039\\.5",
-              r"SCALING_FACTOR\\s*=\\s*0\\.5",
-              r"OFFSET\\s*=\\s*1737400\\.",
-              r'COORDINATE_SYSTEM_NAME\\s*=\\s*"MEAN EARTH/POLAR AXIS OF DE421"',
+              r"MAP_RESOLUTION\s*=\s*128 <pix/deg>",
+              r"LINE_LAST_PIXEL\s*=\s*15360",
+              r"SAMPLE_LAST_PIXEL\s*=\s*46080",
+              r"LINE_PROJECTION_OFFSET\s*=\s*7679\.5",
+              r"SAMPLE_PROJECTION_OFFSET\s*=\s*23039\.5",
+              r"SCALING_FACTOR\s*=\s*0\.5",
+              r"OFFSET\s*=\s*1737400\.",
+              r'COORDINATE_SYSTEM_NAME\s*=\s*"MEAN EARTH/POLAR AXIS OF DE421"',
           )
           for declaration in declarations:
               assert re.search(declaration, label), f"missing 128-ppd PDS declaration: {declaration}"
